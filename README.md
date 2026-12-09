@@ -3,6 +3,8 @@
 An educational, reproducible simulation for the assignment **“Analysis and Reverse Engineering of a Synthetic RF Signal.”** It creates synthetic complex-IQ (in-phase/quadrature) data, sends it through a noisy channel with carrier-frequency and phase offsets, then estimates the carrier offset, identifies the digital modulation, recovers the payload bits, and evaluates the result against known ground truth.
 
 > **Scope:** this is a software-only baseband simulation. It does not use an SDR, real RF hardware, or real-world recordings. The frame start and symbol timing are known by construction; the receiver estimates carrier frequency and phase from a known training preamble. This keeps the project focused on the communication-system concepts that can be measured clearly in a first implementation.
+>
+> **New to the code?** Open [`CODE_GUIDE.html`](CODE_GUIDE.html) in a browser for the full execution hierarchy, theory, and function-by-function walkthrough.
 
 ## What it does
 
@@ -68,6 +70,7 @@ tests/
 results/          generated results (not source code)
 THEORY_AND_IMPLEMENTATION.md  beginner-friendly theory-to-code walkthrough
 REPORT.md                       submission-style report with measured results
+CODE_GUIDE.html                 interactive, detailed code and theory walkthrough
 ```
 
 ## Metrics and how to interpret them
