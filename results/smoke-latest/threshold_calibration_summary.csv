@@ -1,0 +1,7 @@
+peak_threshold_db,source_count_mae,calibration_trials,objective,selected
+1.0,0.0,5,mean absolute source-count error,False
+2.0,0.0,5,mean absolute source-count error,False
+3.0,0.0,5,mean absolute source-count error,False
+4.0,0.0,5,mean absolute source-count error,False
+5.0,0.0,5,mean absolute source-count error,False
+6.0,0.0,5,mean absolute source-count error,True

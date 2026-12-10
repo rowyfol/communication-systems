@@ -1,92 +1,149 @@
-# Synthetic RF Signal Analysis and Receiver
+# P006 — Analysis and Reverse Engineering of Synthetic RF Signals
 
-An educational, reproducible simulation for the assignment **“Analysis and Reverse Engineering of a Synthetic RF Signal.”** It creates synthetic complex-IQ (in-phase/quadrature) data, sends it through a noisy channel with carrier-frequency and phase offsets, then estimates the carrier offset, identifies the digital modulation, recovers the payload bits, and evaluates the result against known ground truth.
+This project implements the **P006 assignment sheet** in `ilovepdf_split-range/Analog_Communications_68_Projects_Final_V3-20.pdf`, with the common experiment and submission rules in `Analog_Communications_68_Projects_Final_V3-1-11.pdf`.
 
-> **Scope:** this is a software-only baseband simulation. It does not use an SDR, real RF hardware, or real-world recordings. The frame start and symbol timing are known by construction; the receiver estimates carrier frequency and phase from a known training preamble. This keeps the project focused on the communication-system concepts that can be measured clearly in a first implementation.
->
-> **New to the code?** Open [`CODE_GUIDE.html`](CODE_GUIDE.html) in a browser for the full execution hierarchy, theory, and function-by-function walkthrough.
+The main task is now an **IQ-file receiver**, not a transmitter-assisted decoder. Given complex IQ samples, their sample rate, and the declared samples-per-symbol setting, the receiver estimates how many separated sources are present (up to five), estimates their baseband carrier offsets and 3-dB bandwidths, identifies BPSK/QPSK/8-PSK/16-QAM, and produces demodulated bits. It does not receive source labels, original bits, a frame object, or a known preamble.
 
-## What it does
+> **Important scope and assumptions:** This is an offline complex-baseband simulation, not an SDR capture. The supplied assignment sheet says the sample rate is known and source count/modulation are unknown. The current receiver also assumes the synthetic waveform's rectangular pulse and samples-per-symbol value (default 32; 125 ksymbols/s at the default 4 MHz sample rate). It assumes the sources are sufficiently separated in frequency for PSD peak detection and filtering. It reports frequency offsets relative to the IQ/baseband center; an absolute RF carrier cannot be recovered without center-frequency metadata.
 
-- Generates seeded random payload bits and maps them to **BPSK, QPSK, 8-PSK, or 16-QAM**.
-- Adds a known training preamble, rectangular pulse shaping, carrier-frequency offset, phase rotation, and complex AWGN.
-- Averages each symbol interval (the matched filter for rectangular pulses).
-- Performs a coarse FFT-based spectral scan, then estimates carrier offset and phase more precisely from the preamble by fitting a line to unwrapped phase error.
-- Selects a modulation by comparing normalized distances to candidate constellations, then hard-decision demodulates the symbols.
-- Writes per-trial and grouped metrics, a machine-readable JSON result, a spectrum plot, and a constellation plot.
+## Processing architecture
 
-## Requirements and quick start
+```mermaid
+flowchart LR
+    A[Synthetic or instructor IQ file] --> B[Welch PSD and peak count]
+    B --> C[Carrier, bandwidth, CFO and timing fit]
+    C --> D[Constellation fit, moment GLRT or linear SVM]
+    D --> E[Hard demodulation and analysis report]
+```
 
-Python 3.10 or newer is required.
+`results/architecture.png` is the generated block diagram. The receiver API is `analyze_iq(samples, sample_rate_hz, samples_per_symbol, classifier, peak_threshold_db)` in `src/rf_receiver/blind_receiver.py`.
+
+## Install and run
+
+Python 3.10+ is required. The project uses NumPy and Matplotlib; tests use pytest.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\\Scripts\\activate
 python -m pip install -e ".[dev]"
+```
+
+Create a three-source example IQ file and a readable raw-IQ CSV companion:
+
+```bash
+python -m rf_receiver.experiment generate \\
+  --output results/synthetic/demo_capture.npz \\
+  --sources 3 --snr-db 15 --seed 42 \\
+  --modulations BPSK QPSK 16QAM --csv
+```
+
+Analyze the file as an independent receiver input:
+
+```bash
+python -m rf_receiver.experiment analyze results/synthetic/demo_capture.npz \\
+  --classifier constellation --output results/demo-analysis
+```
+
+The receiver's file loader supports:
+
+- `.npz`: complex array under `iq`; `sample_rate_hz` metadata is recommended. Optional generator truth labels are deliberately not returned by `load_iq()`.
+- `.npy`: one-dimensional complex samples; supply `--sample-rate-hz`.
+- `.csv`: columns `i,q`; supply `--sample-rate-hz`.
+
+For a teacher-provided CSV or NPY file:
+
+```bash
+python -m rf_receiver.experiment analyze path/to/instructor_capture.csv \\
+  --sample-rate-hz 4000000 --samples-per-symbol 32 \\
+  --classifier glrt --peak-threshold-db 3
+```
+
+Choose the actual sample-rate and waveform settings given by the instructor. Do not assume an absolute RF carrier from baseband samples alone. `analysis.json` and `spectrum.png` are written to the requested output directory.
+
+## Three comparable modulation classifiers
+
+All three methods receive the same source-separated samples in each test trial:
+
+1. **Constellation fit:** searches phase and compares nearest-ideal-point residuals. It is an explainable baseline and is closest to a Gaussian-noise maximum-likelihood rule.
+2. **Moment GLRT:** extracts normalized radial and phase moments and evaluates a diagonal Gaussian class-conditional likelihood calibrated on deterministic synthetic examples.
+3. **Linear SVM:** uses the same feature family with a one-vs-rest hinge-loss linear classifier trained on a separate deterministic synthetic calibration seed family.
+
+The GLRT/SVM calibration examples are not the independent test captures. Classifier scores are not interchangeable: lower is better for constellation/GLRT, higher margins are better for SVM.
+
+## Reproducible experiment protocol
+
+The no-argument experiment command runs the common protocol: 15 SNR points from -15 to +27 dB in 3 dB steps, 30 independent captures per point, source counts cycling evenly from 1 to 5, modulation combinations covering all four choices, and the three interference-band conditions. A separate calibration seed family tunes the PSD peak threshold against **mean absolute source-count error** before the test sweep. Calibration and test rows are saved separately.
+
+```bash
 python -m rf_receiver.experiment
 ```
 
-The default command tests all four modulation types at 0, 10, and 20 dB SNR, using three seeded trials at each point. Outputs are saved in `results/`:
-
-- `trial_metrics.csv` — one row per simulated trial.
-- `summary.csv` — grouped averages, fine preamble-based CFO RMSE, and coarse spectral-scan RMSE.
-- `metrics.json` — the same results in JSON format.
-- `constellations.png` — corrected received symbols at the highest requested SNR.
-- `spectrum.png` — a windowed FFT scan of a representative received IQ packet.
-
-A faster single-condition example:
+That full run is intentionally larger than a quick demo. A small smoke test is:
 
 ```bash
-python -m rf_receiver.experiment --snr-db 20 --trials 1 --bits 2048 --seed 42
+python -m rf_receiver.experiment sweep --snr-db 0 12 24 \\
+  --trials 2 --symbols 1024 --output results/smoke
 ```
 
-The experiment runner rounds the requested payload length down to a complete symbol boundary for each modulation (for example, 2048 bits becomes 2046 for 8-PSK).
-
-Try several SNR values, more repetitions, or a different output directory:
+Run one-factor-at-a-time sensitivity analysis over five parameters (SNR, number of sources, interference level, samples per symbol, and symbol count):
 
 ```bash
-python -m rf_receiver.experiment --snr-db 0 5 10 15 20 --trials 10 --output results/snr-study
+python -m rf_receiver.experiment sensitivity --trials 10
 ```
 
-Run the tests with:
+The threshold calibration, test sweep, and sensitivity tests record seeds and settings. SVM training uses a distinct fixed calibration seed family; the test sweep uses a disjoint seed range. The assignment's instructor-provided unknown files were not included in the provided folder, so they cannot be scored here; the `analyze` command is the path for those files when available.
+
+## Outputs
+
+The full experiment writes under `results/`:
+
+- `threshold_calibration.csv` and `threshold_calibration_summary.csv` — candidate thresholds, selected value, and calibration objective.
+- `trial_metrics.csv`, `summary.csv`, and `summary_by_source_count.csv` — raw trial and grouped results.
+- `metrics.json` — settings, seeds, confidence intervals, and measurements in machine-readable form.
+- `representative_iq.npz` and `representative_iq.csv` — a reproducible raw-IQ example.
+- `spectrum.png`, `method_comparison.png`, and `architecture.png` — scan, classifier/source-count comparison, and block diagram.
+- `results/sensitivity/` — one-factor sensitivity trial rows and summaries.
+
+Reported metrics include exact source-count rate and absolute count error, modulation accuracy and macro-F1, carrier-offset RMSE, 3-dB bandwidth RMSE, phase-invariant symbol NMSE, and per-capture processing time. Wilson intervals are used for the source-count success rate; mean metrics have 95% confidence intervals across independent trials.
+
+**Phase ambiguity:** without a known preamble or differential encoding, a receiver cannot know the absolute PSK/QAM constellation rotation. The hard bits are therefore emitted in the receiver's estimated canonical phase and must not be presented as absolute transmitted-bit BER. The reported NMSE is phase-invariant over the modulation's finite rotational symmetry; this removes only the unidentifiable global phase ambiguity and does not change receiver decisions.
+
+## Code map
+
+```text
+src/rf_receiver/
+  experiment.py       CLI, threshold calibration, fair sweeps, sensitivity, plots and exports
+  iqio.py             NPZ/NPY/CSV input; keeps optional truth outside receiver API
+  synthetic.py        1–5 source test-capture generation and evaluation-only labels
+  blind_receiver.py  PSD peak scan, carrier/bandwidth fit, filtering, CFO/timing, demodulation
+  classifiers.py      constellation fit, feature extraction, GLRT and linear SVM
+  metrics.py          blind-evaluation metrics and the retained pilot-baseline metrics
+  modulation.py       BPSK/QPSK/8-PSK/16-QAM constellations, mapper and hard demapper
+  receiver.py         earlier single-link known-preamble baseline; not used by the blind CLI
+  transmitter.py      earlier single-link baseline transmitter; not used by the blind CLI
+  channel.py          earlier single-link baseline channel; not used by the blind CLI
+tests/
+  test_blind_analysis.py  file input, source-count, classifier, and independent receiver tests
+  test_receiver.py        regression tests for the retained known-preamble baseline
+```
+
+The known-preamble modules remain as an educational comparison/regression baseline. They are **not** the P006 file-analysis pipeline.
+
+## Known limitations to report honestly
+
+- PSD-based peak detection needs adequate SNR and spectrally separated sources; overlapping sources may merge or cause count errors.
+- The model uses rectangular pulses, a common known samples-per-symbol value, a flat channel, and at most five sources. It does not yet estimate an unknown symbol clock or model fading/multipath.
+- Interference is represented by controlled band-limited noise in one of three frequency regions, in addition to AWGN; it is not a model of every real interferer.
+- At low SNR, source count and modulation recognition degrade. `REPORT.md` records measured failures rather than hiding them.
+- An instructor-provided unseen capture must be analyzed separately; it must not be used to tune the peak threshold or SVM.
+
+## Tests and documentation
 
 ```bash
 python -m pytest
 ```
 
-## Project layout
-
-```text
-src/rf_receiver/
-  modulation.py   constellation definitions, mapper, demapper, modulation classifier
-  transmitter.py  seeded frame and rectangular-pulse generation
-  channel.py      carrier offset, phase, and additive white Gaussian noise
-  receiver.py     symbol integration, carrier estimation, classification, demodulation
-  spectrum.py     FFT power spectrum and coarse carrier-frequency scan
-  metrics.py      bit, symbol, and carrier-estimation metrics
-  experiment.py   repeatable experiment runner and result/plot generation
-tests/
-  test_receiver.py
-results/          generated results (not source code)
-THEORY_AND_IMPLEMENTATION.md  beginner-friendly theory-to-code walkthrough
-REPORT.md                       submission-style report with measured results
-CODE_GUIDE.html                 interactive, detailed code and theory walkthrough
-```
-
-## Metrics and how to interpret them
-
-- **Modulation accuracy:** fraction of trials where the selected modulation matches the simulated one.
-- **Bit accuracy / BER:** fraction correct / fraction incorrect among payload bits. Lower BER is better.
-- **Bit F1:** balances precision and recall for detecting bit value `1`; included because the assignment requests F1. For a balanced random bit stream, it should usually track bit accuracy closely.
-- **NMSE:** mean squared complex-symbol error divided by transmitted-symbol power. Lower is better; zero means a perfect symbol reconstruction.
-- **Symbol RMSE:** square root of mean squared complex-symbol error, in normalized constellation units.
-- **Carrier-offset RMSE:** root mean square difference between the preamble-based estimate and known simulated carrier offset, in Hz.
-- **Spectral-scan RMSE:** error of the coarse FFT-based spectral-center estimate relative to the simulated carrier offset, in Hz. It is a diagnostic scan, not the fine synchronization estimate.
-
-The SNR supplied to the channel is a simulation setting, not an estimate from real-world data. The reported `estimated_snr_db` is calculated from symbol reconstruction error and is therefore an approximate, decision-directed metric.
-
-## Limitations and next extensions
-
-The simulation deliberately uses a rectangular pulse, exact packet boundary, exact symbol clock, a preamble known to the receiver, a flat channel, and one transmitter. The modulation classifier is a transparent nearest-constellation baseline, not a trained classifier or universal blind detector. It will become unreliable at low SNR or for signals outside the four supported choices. This baseline is useful because each limitation can be isolated and tested.
-
-Natural next steps are pulse shaping/matched filtering with a raised-cosine filter, blind timing recovery, unknown frame detection, fading or multipath, competing transmitters, and testing with SDR-recorded IQ data. Add one extension at a time and keep the seeded tests as a regression baseline.
+- [`CODE_GUIDE.html`](CODE_GUIDE.html) — hierarchy-first beginner guide, theory, function and line walkthrough.
+- [`THEORY_AND_IMPLEMENTATION.md`](THEORY_AND_IMPLEMENTATION.md) — signal model and algorithm derivations.
+- [`ASSIGNMENT_CROSSWALK.md`](ASSIGNMENT_CROSSWALK.md) — requirement-by-requirement mapping to implementation/evidence.
+- [`REPORT.md`](REPORT.md) — submission report source; the final PDF export and student number must be checked before submission.

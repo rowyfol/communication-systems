@@ -1,196 +1,152 @@
-# From Communication-System Theory to This Code
+# From P006 Signal Theory to the Implemented Receiver
 
-This guide starts with the basic idea of a digital communication link, then follows one packet through the project code. It is written for someone who is new to communication systems and needs to understand—and present—the project rather than just run it.
+This note describes the assignment in `ilovepdf_split-range/Analog_Communications_68_Projects_Final_V3-20.pdf`. The central implementation is the file-based blind receiver in `src/rf_receiver/blind_receiver.py`, not the older pilot-assisted demonstration in `receiver.py`.
 
-## 1. The one-sentence idea
+## 1. Problem statement and what is known
 
-A transmitter turns bits into a waveform; a channel changes that waveform; a receiver observes the changed waveform and tries to infer the original bits and how they were transmitted.
+The assignment asks for a program that receives a **synthetic IQ file** with known sample rate while the **number of sources and modulation types are unknown**. It calls for a PSD/source-count scan, parameter fitting, feature-based classification (GLRT/SVM are suggested), carrier estimation, demodulation, three-method comparison, and a scientific analysis.
+
+For a complex-baseband capture, a useful model is
+
+\[
+ r[n] = \sum_{k=1}^{K} a_k x_k[n-d_k]
+       e^{j(2\pi f_k n/F_s + \phi_k)} + v[n] + w[n],
+ \qquad 1\le K\le5.
+\]
+
+- `r[n]` is the observed IQ sequence; it is the receiver's only signal input.
+- `K` is the unknown number of sources.
+- `x_k` is source `k`'s modulated baseband waveform.
+- `f_k` is its carrier offset from the IQ/baseband center, not an absolute RF carrier.
+- `a_k`, `d_k`, and `φ_k` are amplitude, sample timing, and phase.
+- `v[n]` models the controlled band-limited interferer; `w[n]` is complex AWGN.
+- `F_s` is supplied by file metadata or the command line.
+
+The reproducible synthetic generator uses four supported classes (BPSK, QPSK, 8-PSK, 16-QAM), rectangular symbol pulses, and a common `samples_per_symbol` value. At defaults, `F_s=4 MHz`, `L=32`, and `R_s=F_s/L=125 ksymbols/s`. The assignment sheet only explicitly identifies sample rate, source count, and modulation as unknown. Accordingly, the current receiver treats `L` as a declared model setting; it does **not** claim to estimate an arbitrary unknown symbol clock. The project states this identifiability assumption rather than silently pretending it is known from any file.
+
+### Identifiability limits
+
+- IQ alone reveals frequency offsets relative to its digital center. Absolute RF frequency needs tuning/center-frequency metadata.
+- Source count from a power spectrum is identifiable only when sources have sufficiently distinct spectral centers and adequate SNR. If sources overlap, the PSD may not contain enough evidence to separate them.
+- A blind PSK/QAM constellation has rotational symmetry. Without a known preamble or differential coding, absolute bit labels can be ambiguous even when the modulation class is correct.
+
+## 2. Why IQ and the spectrum are useful
+
+A complex sample `r[n]=I[n]+jQ[n]` stores both quadratures. A frequency-shifted source appears as energy centered around its baseband offset. The PSD is the mean squared Fourier magnitude; the implementation averages windowed FFT periodograms (Welch's method) to reduce the variance of a single noisy periodogram:
+
+\[
+ \widehat P(f) = \frac{1}{J}\sum_{j=1}^{J}
+ \frac{|\operatorname{FFT}\{w[n]r_j[n]\}|^2}
+      {F_s\sum_n w[n]^2}.
+\]
+
+`estimate_power_spectrum()` in `blind_receiver.py` implements this with a Hann window and overlapping segments. `scan_sources()` smooths the PSD, integrates it over an approximate channel width, finds local maxima, rejects peaks near the robust background level, and enforces a minimum separation to suppress sidelobes. Each retained maximum gives a coarse center; a local power centroid refines the center and a smoothed 3-dB crossing estimates bandwidth.
+
+The peak threshold is not selected by looking at final test labels. `tune_peak_threshold()` evaluates a small grid of thresholds on a separate calibration-seed family and chooses the value that minimizes mean absolute source-count error. The chosen value and calibration measurements are saved.
+
+## 3. Separating and fitting a source
+
+After a PSD center estimate `f̂_k`, the receiver mixes the source toward zero frequency:
+
+\[
+ y_k[n] = r[n]e^{-j2\pi\hat f_k n/F_s}.
+\]
+
+A cosine-tapered frequency mask keeps the source band and reduces energy from the other separated carriers. The receiver then estimates a fine residual carrier offset and timing. For the rectangular-pulse test model, many adjacent samples inside each symbol represent the same symbol; the within-symbol autocorrelation
+
+\[
+ C_L=\sum_{n\in\mathcal I}y[n+L]y^*[n]
+\]
+
+has phase approximately `2π Δf L/F_s`. `I` excludes pairs that cross symbol boundaries. This is more reliable than using all adjacent pairs, because a boundary contains data-dependent phase changes.
+
+A second refinement uses a modulation-dependent data-cancelling moment. Raising M-PSK symbols to power M removes their data phase; square 16-QAM has a nonzero fourth moment that provides a weaker carrier-phase tone. The receiver applies a Hann window and zero-padded FFT to locate this narrow coherence peak, then searches a local frequency grid to refine the estimate. This avoids the sparse-grid failure mode that can occur when a long capture produces a very narrow coherence maximum. The sample-lag estimate remains a useful coarse initializer, especially when an interferer is present.
+
+Timing is estimated from the periodic sample-to-sample difference energy of the rectangular pulse. After selecting the boundary phase, the receiver averages each `L`-sample block. This is a simple integrate-and-dump receiver and is appropriate to the synthetic rectangular pulse; it is not a general matched filter for arbitrary pulse shapes.
+
+## 4. Three modulation classifiers
+
+The code exposes three classifier methods in `classifiers.py`; all are run on the same separated source in a sweep.
+
+### 4.1 Constellation-fit baseline
+
+For each candidate modulation, rotate and power-normalize the symbols, calculate the nearest-ideal-constellation squared error, and add a model-complexity penalty:
+
+\[
+ J_m = \frac{1}{N}\sum_i \min_{c\in\mathcal C_m}|z_i-c|^2
+       + \lambda\log_2|\mathcal C_m|.
+\]
+
+The lowest score wins. This approximates a Gaussian-noise likelihood rule but is vulnerable to low SNR, short captures, and model mismatch.
+
+### 4.2 Moment-feature GLRT
+
+`modulation_features()` extracts scale- and phase-robust radial moments and normalized phase moments. `_glrt_parameters()` builds class-conditional means and diagonal variances from a deterministic calibration seed family. The receiver evaluates a diagonal Gaussian negative log-likelihood (up to constants):
+
+\[
+ J_m = \sum_q \frac{(u_q-\mu_{m,q})^2}{\sigma^2_{m,q}}.
+\]
+
+The smallest score is selected. This is a transparent approximate GLRT, not a claim that the features are exactly Gaussian.
+
+### 4.3 Linear SVM
+
+The same feature vector is standardized using a separate deterministic synthetic training set. `_svm_parameters()` trains four one-vs-rest linear hinge-loss classifiers with stochastic gradient updates. The greatest class margin wins. The training seed family is fixed and separate from the test sweep.
+
+### Demodulation and phase ambiguity
+
+After classification, `best_phase_rotation()` selects the closest canonical phase and `demap_symbols()` makes hard decisions. Because the assignment receiver has no known preamble, rotations that map a constellation onto itself cannot be disambiguated from the capture alone. The receiver still emits bits, but absolute transmitted-bit BER is not a defensible blind metric unless a pilot, differential coding, or another phase-reference rule is added.
+
+## 5. Evaluation measures
+
+The evaluator reads generated labels separately from the receiver. `load_iq()` never returns those labels; the receiver function accepts only samples and declared signal settings. The generated truth supports quantitative evaluation of the algorithms without leaking labels into their decisions.
+
+- **Source-count absolute error:** `|K̂-K|`; exact count rate is also reported.
+- **Modulation accuracy and macro-F1:** calculated over frequency-matched sources and the four modulation classes.
+- **Carrier RMSE:**
+  \[
+   \mathrm{RMSE}_f=\sqrt{\frac{1}{M}\sum_{k=1}^M(\hat f_k-f_k)^2}.
+  \]
+- **3-dB bandwidth RMSE:** same expression for estimated versus generated 3-dB bandwidth.
+- **Phase-invariant NMSE:** squared complex-symbol error normalized by reference power after accounting only for the finite rotational symmetry of the modulation. This does not alter receiver decisions; it excludes a global phase ambiguity that is not identifiable without a phase reference.
+- **Processing time:** wall-clock time for one blind analysis call, recorded per method/trial.
+- **Uncertainty:** Wilson intervals for exact source-count success; 95% normal intervals for mean metrics across independent trials.
+
+The main report does not present a blind bit-error rate as if phase ambiguity had been resolved. The earlier pilot-assisted `metrics.evaluate()` remains only for the retained regression baseline.
+
+## 6. Experiment design and fair comparison
+
+The default sweep uses 15 SNR values from -15 to +27 dB with 3 dB steps and 30 independent trials per SNR. Source counts cycle through 1, 2, 3, 4, and 5; modulation combinations cover all four types; the selected interference region cycles across three bands. Each of the three classifiers sees the same generated IQ capture for a given trial. Random seeds and settings are stored in every trial row.
+
+Five one-factor-at-a-time sensitivity families vary SNR, source count, interference power, samples per symbol, and symbol count. The full run writes per-trial CSV and JSON, grouped means/confidence intervals, a raw IQ example, and plots. The exact instructor-provided hidden captures were not present in the supplied assignment folder; they can be passed to `experiment analyze` but have not been scored here.
+
+## 7. Walk one file through the code
 
 ```text
-bits → symbols → complex IQ waveform → channel → received IQ
-     → spectral scan → synchronize → identify modulation → recover bits → measure errors
+experiment.main()
+  ├─ generate → synthetic.save_record() → synthetic.generate_record()
+  ├─ analyze → iqio.load_iq() → blind_receiver.analyze_iq()
+  │    ├─ estimate_power_spectrum() → scan_sources()
+  │    ├─ _bandpass_one_source() → CFO fit → timing fit → symbol averages
+  │    ├─ classifiers.classify_modulation() → best_phase_rotation()
+  │    └─ modulation.demap_symbols()
+  ├─ sweep → tune_peak_threshold() → _one_trial() → evaluate_blind_trial()
+  └─ sensitivity → one-factor trial groups → CSV summaries
 ```
 
-This project builds a small, controlled version of that chain in software. Since the transmitter is simulated, we know the original bits and parameters. That gives us **ground truth**: a reference against which receiver estimates can be checked.
+The source-level flow is intentionally modular: the experiment runner creates data and calls the receiver, while the receiver is a separate function that does not get the generated truth object.
 
-## 2. Bits, symbols, and modulation
+## 8. Complexity and limitations
 
-A bit is either `0` or `1`. Sending one bit at a time is possible, but a radio link usually groups several bits into a **symbol**. A modulation rule maps each group to a point in the complex plane, called a **constellation**.
+For `N` input samples, Welch PSD is approximately `O(J N_F log N_F)` for `J` overlapping FFT segments; source filtering uses FFTs and is `O(N log N)` per detected source; nearest-constellation fit is approximately `O(P M C)` where `P` is candidate phase count, `M` symbol count, and `C` the largest constellation size (16); feature GLRT/SVM inference is `O(dC)` for feature dimension `d=6` and four classes. Working memory is linear in capture length because several complex arrays and a PSD are held during offline processing.
 
-A complex number has an in-phase component `I` and a quadrature component `Q`:
+The method is a controlled research baseline. It does not yet estimate an unknown samples-per-symbol value, handle overlapping/co-channel sources, model fading/multipath, use an SDR, or resolve blind phase ambiguity. Those are explicit limitations rather than hidden claims.
 
-\[
- x = I + jQ, \qquad j^2=-1.
-\]
+## 9. References from the assignment handbook
 
-The constellation point's distance from the origin is its amplitude; its angle is its phase. Different modulation schemes use different point patterns:
-
-- **BPSK:** 2 points, 1 bit per symbol.
-- **QPSK:** 4 points, 2 bits per symbol.
-- **8-PSK:** 8 points around a circle, 3 bits per symbol.
-- **16-QAM:** 16 points on a grid, 4 bits per symbol.
-
-More bits per symbol can increase data rate, but nearby constellation points become harder to tell apart in noise. The mapper and demapper live in `src/rf_receiver/modulation.py`. The demapper chooses the nearest ideal point (a **hard decision**) and returns that point's bit label.
-
-## 3. Why use complex IQ instead of drawing a high-frequency radio wave?
-
-An actual RF signal might oscillate hundreds of millions or billions of times per second. Simulating every passband oscillation is unnecessary for studying many receiver algorithms. Instead, engineers often represent the signal by a lower-rate **complex baseband** sequence called IQ data. It preserves the amplitude and phase information that matters to the receiver.
-
-So, in this project, “RF signal” means a synthetic signal represented by complex baseband samples. It is not a physical RF transmission, and the code does not model an antenna or radio front end.
-
-## 4. The signal model
-
-The assignment's central model can be written as
-
-\[
- r[n] = s[n] + w[n],
-\]
-
-with carrier impairment included as
-
-\[
- r[n] = s[n] e^{j(2\pi f_\Delta n/F_s + \phi)} + w[n].
-\]
-
-Here:
-
-- `s[n]` is the clean transmitted complex sample.
-- `r[n]` is the received sample.
-- `F_s` is the sample rate in samples/second.
-- `f_Δ` is the carrier-frequency offset (CFO), in Hz.
-- `φ` is a fixed phase offset, in radians.
-- `w[n]` is complex additive white Gaussian noise (AWGN).
-
-A real receiver sees an unknown waveform. Our simulated receiver sees a waveform generated by known code, so the experiment can compare estimated values to the exact ones.
-
-### What does SNR mean?
-
-Signal-to-noise ratio compares average signal power to average noise power:
-
-\[
- \mathrm{SNR}_{dB} = 10\log_{10}\left(\frac{P_s}{P_n}\right).
-\]
-
-Higher SNR means the signal is stronger relative to noise. `channel.py` selects noise power from the configured SNR and adds independent Gaussian noise to the real and imaginary parts. Each run uses a seeded random-number generator so it can be reproduced.
-
-## 5. How one packet is constructed
-
-`transmitter.py` creates random payload bits, maps them to constellation points, and puts a known **preamble** in front. The preamble consists of repeated known symbols (the mapper's all-zero bit group). The transmitter repeats every symbol for `samples_per_symbol` samples, producing rectangular pulses.
-
-The preamble is important: the receiver needs a reference to estimate the phase rotation and CFO before making decisions on unknown payload symbols. This project tells the receiver what the preamble is, just as a practical packet format would define a known training sequence.
-
-## 6. What the receiver estimates
-
-### 6.1 Symbol samples
-
-`receiver.integrate_symbol_samples()` groups each symbol's samples and averages them. For a rectangular pulse, this is a simple matched-filter-like operation: average the samples that belong to the same symbol. We assume the receiver already knows where the packet starts and the symbol duration. Timing recovery is deliberately left out for this first version.
-
-### 6.2 Spectral scan: find the rough frequency region
-
-`src/rf_receiver/spectrum.py` applies a Hann window to the received IQ packet and computes an FFT-based power spectrum. It estimates the spectrum's center of power over a region wide enough to include the signal bandwidth, after subtracting an out-of-band noise-floor estimate. This gives a **coarse** carrier-offset clue saved as `spectral_estimate_hz`; the spectrum and estimate are plotted in `spectrum.png`.
-
-An FFT scan is useful for visual inspection and a first estimate, but its answer is limited by packet length, noise, and assumptions about occupied bandwidth. It is not used as the final correction here. The known preamble gives a more precise estimate, described next.
-
-### 6.3 Carrier frequency and phase
-
-For each known preamble symbol, divide the received symbol by the known transmitted symbol. Ideally, that removes the symbol itself and leaves only a rotating phasor plus noise:
-
-\[
- \frac{r_k}{p_k} \approx e^{j(\phi + 2\pi f_\Delta k/R_s)},
-\]
-
-where `p_k` is the known pilot symbol and `R_s = F_s / samples_per_symbol` is the symbol rate. The angle of this ratio is phase. As the carrier offset accumulates, phase changes approximately linearly from symbol to symbol.
-
-`estimate_carrier_offset()` unwraps the phase (removes artificial jumps at `+π` and `-π`) and fits a straight line. If the fitted slope is `a` radians/symbol, then
-
-\[
- \widehat f_\Delta = \frac{aR_s}{2\pi}.
-\]
-
-The fitted intercept estimates the initial phase. The receiver rotates all symbol samples in the opposite direction to undo the estimated impairment. This estimate is more precise than the FFT peak because it uses many known pilot symbols and their phase progression.
-
-### 6.4 Modulation and bits
-
-After carrier correction, the receiver compares payload samples against the four candidate constellations. The selected model has the smallest normalized nearest-point error, with a small penalty for larger constellations. The penalty helps choose QPSK rather than 8-PSK when the observed points fit both equally well (QPSK points are also contained in the 8-PSK set).
-
-The chosen modulation then determines how many bits belong to each symbol and which bit label corresponds to each point. This approach is intentionally explainable. It is a baseline classifier, not a general-purpose blind modulation-recognition system: low SNR, short packets, unknown phase/timing, or a different modulation can cause mistakes.
-
-## 7. How the results are judged
-
-Because the simulation created the original payload and knows the true CFO/modulation, `metrics.py` compares each receiver output to that ground truth.
-
-### Bit accuracy and bit error rate
-
-\[
- \text{bit accuracy} = \frac{\text{correct bits}}{\text{all bits}}, \qquad
- \text{BER} = \frac{\text{incorrect bits}}{\text{all bits}}.
-\]
-
-They sum to one. Lower BER is better.
-
-### F1 score
-
-For this report, bit value `1` is treated as the positive class. Precision asks: “Of the detected ones, how many really were ones?” Recall asks: “Of the true ones, how many did we detect?”
-
-\[
- F1 = 2\frac{\text{precision}\cdot\text{recall}}
-              {\text{precision}+\text{recall}}.
-\]
-
-F1 supplements bit accuracy and is included because the assignment asks for it. Random payload bits are approximately balanced, so F1 and accuracy are normally similar.
-
-### Symbol NMSE and RMSE
-
-For transmitted reference symbols `x_i` and carrier-corrected received symbols `x̂_i`:
-
-\[
- \mathrm{NMSE} = \frac{\sum_i |x_i-\hat{x}_i|^2}{\sum_i |x_i|^2},
- \qquad
- \mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_i|x_i-\hat{x}_i|^2}.
-\]
-
-NMSE is relative to the signal's power; RMSE is in normalized constellation units. Smaller is better.
-
-### Carrier-offset RMSE
-
-Across repeated trials, the reported carrier-offset RMSE is
-
-\[
- \sqrt{\frac{1}{T}\sum_{t=1}^{T}
-  (\widehat f_{\Delta,t}-f_{\Delta,t})^2}.
-\]
-
-It is measured in Hz. Repeating experiments with different noise realizations makes the result more meaningful than relying on a single lucky run.
-
-## 8. Follow the implementation in order
-
-| File | Responsibility | What to point out in a presentation |
-|---|---|---|
-| `modulation.py` | Constellations, bit mapping, nearest-point demapping, classifier | How a bit group becomes a location in the I/Q plane |
-| `models.py` | Shared config and result data structures | What is controlled by the experiment and what the receiver returns |
-| `transmitter.py` | Random payload, known preamble, rectangular pulse | The known data gives us a reference for evaluating the receiver |
-| `channel.py` | CFO, phase, and AWGN | The controlled impairments that make reception imperfect |
-| `receiver.py` | Symbol averaging, preamble-based synchronization, classification and demodulation | How known training symbols reveal the carrier rotation |
-| `spectrum.py` | Windowed FFT and coarse frequency scan | How to inspect signal power across frequency before fine synchronization |
-| `metrics.py` | Error and quality metrics | How we decide whether the receiver worked |
-| `experiment.py` | Repeated runs and saved outputs | How to reproduce and compare results across SNR levels |
-
-The full chain for one trial is `create_frame()` → `pass_through_channel()` → `receive()` → `evaluate()`. The experiment runner repeats that chain for each modulation, SNR, and random seed.
-
-## 9. A good way to present the project
-
-A short presentation can follow this order:
-
-1. **Problem:** A receiver gets a noisy waveform and does not know the original payload.
-2. **Goal:** Recover bits and estimate signal properties from synthetic IQ samples.
-3. **Method:** Generate a known packet, impair it in a controlled channel, synchronize from a preamble, classify its constellation, and demodulate.
-4. **Evaluation:** Compare decoded bits and estimated CFO with the transmitter's ground truth using BER/F1, NMSE/RMSE, and CFO RMSE.
-5. **Results:** Show `spectrum.png` for the rough frequency scan, then `constellations.png` and compare metrics at low versus high SNR. Explain that more noise spreads the points and increases bit errors.
-6. **Limitations:** State that packet timing is known, pulse shaping is rectangular, and the channel has no fading or multipath.
-7. **Next step:** Add a raised-cosine pulse and timing recovery, then test whether the receiver still works when timing is unknown.
-
-A useful demonstration is to run once at `--snr-db 20` and once at `--snr-db 0`, keeping the seed fixed. At high SNR, constellation clusters should be tight and bit accuracy should be high. At low SNR, clusters spread, modulation decisions become less reliable, and BER generally rises. Exact values may vary with seed and software version; use the generated CSV rather than memorizing example numbers.
-
-## 10. Important limitations to say honestly
-
-This is an educational first receiver, not evidence that a real radio signal has been identified. The experiment knows packet start and symbol timing, uses a known preamble, assumes a single flat channel and one transmitter, and only supports four modulation schemes. It does not implement an SDR interface, pulse-shaping filter, automatic gain control, blind timing recovery, real RF hardware, or a trained machine-learning classifier. Those are valid extensions, but should not be claimed as completed features.
+- Stanford EE179, *Analog and Digital Communication Systems* and Lab Outline: `https://web.stanford.edu/class/ee179/` and `https://web.stanford.edu/class/ee179/LabOutline.html`.
+- Stanford EE264, *Digital Signal Processing*: `https://web.stanford.edu/class/ee264/`.
+- MIT 16.36, *Communication Systems Engineering*: `https://ocw.mit.edu/courses/16-36-communication-systems-engineering-spring-2009/`.
+- MathWorks, Signal Processing in Simulink: `https://www.mathworks.com/help/simulink/signal-processing-and-communications.html`.
+- MathWorks, DSP System Toolbox: `https://www.mathworks.com/help/dsp/`.
+- MathWorks, Optimization Toolbox: `https://www.mathworks.com/help/optim/getting-started-with-optimization-toolbox.html`.
