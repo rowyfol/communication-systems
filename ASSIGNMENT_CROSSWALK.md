@@ -29,7 +29,7 @@ Source: `ilovepdf_split-range/Analog_Communications_68_Projects_Final_V3-20.pdf`
 | Complexity and software environment | The report documents asymptotic complexity, per-trial runtime, Python/dependency versions, and linear-in-capture working memory. |
 | Executable model/block diagram | Generated `results/architecture.png` and the source-level pipeline form the software-equivalent block model. |
 | Raw data, code, plots, settings, README | `representative_iq.npz/.csv`, source code, JSON/CSV metrics, generated plots, README, and config/seed fields. |
-| Scientific report PDF and defense | `REPORT.md` is the editable report source; PDF export is generated separately when the reporting workflow is run. A live defense/new instructor-selected test must be performed by the student. |
+| Scientific report PDF and defense | `REPORT.md` is the concise editable technical record; `REPORT.html` is the expanded print source and `REPORT.pdf` is a generated 32-page PDF. The student must fill in the student number, perform any instructor-selected unknown-IQ test when the file is supplied, and complete the live defense. |
 
 ## Constraints that should appear in the final defense
 

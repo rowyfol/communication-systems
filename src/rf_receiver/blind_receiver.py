@@ -83,7 +83,7 @@ def estimate_power_spectrum(
         power = np.abs(spectrum) ** 2 / normalization
         accumulated = power if accumulated is None else accumulated + power
         segment_count += 1
-    if segment_count == 0:
+    if segment_count == 0 or accumulated is None:
         raise ValueError("not enough IQ samples to form a PSD segment")
     frequencies = np.fft.fftshift(np.fft.fftfreq(fft_size, d=1.0 / sample_rate_hz))
     psd = accumulated / segment_count
@@ -115,9 +115,9 @@ def scan_sources(
     smoothing_bins = 9
     symbol_rate_hz = sample_rate_hz / samples_per_symbol
     bin_spacing = float(frequencies[1] - frequencies[0])
-    smoothing_bins = max(9, int(round(0.12 * symbol_rate_hz / bin_spacing)))
+    smoothing_bins = max(9, round(0.12 * symbol_rate_hz / bin_spacing))
     smooth = np.convolve(psd, np.ones(smoothing_bins, dtype=np.float64) / smoothing_bins, mode="same")
-    integration_bins = max(3, int(round(2.0 * symbol_rate_hz / bin_spacing)))
+    integration_bins = max(3, round(2.0 * symbol_rate_hz / bin_spacing))
     integrated = np.convolve(smooth, np.ones(integration_bins, dtype=np.float64), mode="same")
     log_integrated = 10.0 * np.log10(np.maximum(integrated, np.finfo(float).tiny))
     baseline_db = float(np.percentile(log_integrated, 35.0))

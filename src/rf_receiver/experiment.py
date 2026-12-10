@@ -319,32 +319,32 @@ def _write_block_diagram(path: Path) -> None:
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
     labels = [
-        "Synthetic IQ file\\nI/Q samples + Fs",
-        "Welch PSD\\nsource count + peaks",
-        "Parameter fit\\ncarrier, bandwidth, timing",
-        "Classify + demod\\nconstellation / GLRT / SVM",
-        "Analysis report\\nmetrics, plots, uncertainty",
+        "Synthetic IQ file\nsamples + known Fs",
+        "Welch PSD\nsource count + peak list",
+        "Source fitting\ncarrier, width, timing, CFO",
+        "Classify / demod\nconstellation, GLRT, or SVM",
+        "Results\nmetrics, plots, intervals",
     ]
-    figure, axis = plt.subplots(figsize=(13, 3.2), constrained_layout=True)
-    axis.set_xlim(0, 13)
-    axis.set_ylim(0, 3.2)
+    figure, axis = plt.subplots(figsize=(15, 3.8), constrained_layout=True)
+    axis.set_xlim(0, 15)
+    axis.set_ylim(0, 3.8)
     axis.axis("off")
-    positions = [0.2, 2.8, 5.4, 8.0, 10.6]
+    positions = [0.25, 3.25, 6.25, 9.25, 12.25]
     for index, (x_position, label) in enumerate(zip(positions, labels)):
         box = FancyBboxPatch(
-            (x_position, 1.0), 2.15, 1.15,
+            (x_position, 1.15), 2.45, 1.35,
             boxstyle="round,pad=0.08", linewidth=1.2,
             edgecolor="#2b6685", facecolor="#e8f2f7",
         )
         axis.add_patch(box)
-        axis.text(x_position + 1.075, 1.575, label, ha="center", va="center", fontsize=9)
+        axis.text(x_position + 1.225, 1.825, label, ha="center", va="center", fontsize=8.5)
         if index < len(positions) - 1:
             axis.add_patch(FancyArrowPatch(
-                (x_position + 2.18, 1.575), (positions[index + 1] - 0.08, 1.575),
+                (x_position + 2.50, 1.825), (positions[index + 1] - 0.10, 1.825),
                 arrowstyle="-|>", mutation_scale=13, linewidth=1.1, color="#34576b",
             ))
-    axis.text(6.5, 2.75, "P006: blind multi-source synthetic-IQ analysis pipeline", ha="center", fontsize=13, weight="bold")
-    axis.text(6.5, 0.45, "Receiver input excludes source labels, transmitted bits, and preamble knowledge", ha="center", fontsize=9)
+    axis.text(7.5, 3.20, "P006: blind multi-source synthetic-IQ analysis pipeline", ha="center", fontsize=13, weight="bold")
+    axis.text(7.5, 0.48, "Receiver input excludes source labels, transmitted bits, and preamble knowledge", ha="center", fontsize=9)
     path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(path, dpi=160)
     plt.close(figure)

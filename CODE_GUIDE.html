@@ -1,333 +1,37 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A theory-first function and line-by-line guide to the synthetic RF receiver project.">
-  <title>Code Guide — Synthetic RF Receiver</title>
-  <style>
-    :root { color-scheme: light; --ink:#19364d; --muted:#566d80; --paper:#f4f7fa; --card:#fff; --line:#d6e0e8; --red:#b8462b; --redbg:#fff0e9; --bluebg:#eaf3f8; --code:#17232e; --codeink:#e9f1f6; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; }
-    body { margin:0; color:var(--ink); background:var(--paper); line-height:1.68; }
-    header { padding:3rem max(1.2rem,calc((100% - 1160px)/2)); color:#fff; background:linear-gradient(135deg,#15364f,#286381); }
-    header .eyebrow { color:#c7e5f0; text-transform:uppercase; letter-spacing:.09em; font-size:.8rem; font-weight:700; }
-    h1 { max-width:900px; margin:.2rem 0; font-size:clamp(2rem,5vw,3.3rem); line-height:1.14; }
-    header p { max-width:850px; color:#e3eef4; }
-    .links { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1.2rem; }
-    .links a { padding:.35rem .7rem; color:#fff; text-decoration:none; border:1px solid #b8d5e2; border-radius:20px; }
-    .layout { display:grid; grid-template-columns:245px minmax(0,850px); gap:1.5rem; max-width:1180px; margin:1.8rem auto; padding:0 1.2rem; align-items:start; }
-    nav { position:sticky; top:1rem; max-height:calc(100vh - 2rem); overflow:auto; padding:1rem; background:var(--card); border:1px solid var(--line); border-radius:12px; }
-    nav strong { display:block; margin-bottom:.45rem; }
-    nav a { display:block; padding:.2rem .25rem; color:var(--muted); font-size:.88rem; text-decoration:none; }
-    nav a:hover { color:var(--red); background:var(--redbg); }
-    main { min-width:0; }
-    section { margin-bottom:1.2rem; padding:clamp(1.1rem,3vw,1.9rem); background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 6px 20px #18334b09; }
-    h2 { margin:0 0 .8rem; padding-bottom:.45rem; border-bottom:2px solid var(--red); font-size:clamp(1.4rem,3vw,1.9rem); }
-    h3 { margin:1.5rem 0 .45rem; font-size:1.2rem; }
-    p { margin:.5rem 0 .8rem; }
-    a { color:#155f88; }
-    code { padding:.08rem .25rem; background:#edf2f6; border-radius:4px; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.92em; }
-    pre { overflow:auto; padding:.9rem; color:var(--codeink); background:var(--code); border-radius:8px; line-height:1.5; }
-    pre code { padding:0; color:inherit; background:none; }
-    table { width:100%; border-collapse:collapse; font-size:.92rem; }
-    th,td { padding:.55rem .6rem; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); }
-    th { background:#edf3f7; color:#1d425c; }
-    .table-wrap { overflow-x:auto; margin:.7rem 0 1rem; }
-    .lines td:first-child { width:90px; white-space:nowrap; color:var(--red); font-family:ui-monospace,monospace; }
-    .lines td:nth-child(2) { width:34%; font-family:ui-monospace,monospace; font-size:.85rem; color:#29485e; }
-    details { margin:.75rem 0; border:1px solid var(--line); border-radius:8px; }
-    summary { padding:.65rem .85rem; color:#244a63; font-weight:700; cursor:pointer; }
-    details[open] summary { border-bottom:1px solid var(--line); }
-    .inside { padding:.1rem .85rem .75rem; }
-    .callout { margin:.9rem 0; padding:.8rem .95rem; border-left:4px solid var(--red); border-radius:0 8px 8px 0; background:var(--redbg); }
-    .tip { border-color:#2875a2; background:var(--bluebg); }
-    .warn { border-color:#b58212; background:#fff7df; }
-    .flow { display:grid; grid-template-columns:repeat(4,minmax(120px,1fr)); gap:.5rem; margin:1rem 0; }
-    .flow div { display:grid; place-items:center; min-height:64px; padding:.5rem; text-align:center; font-weight:700; background:var(--bluebg); border:1px solid #bfd1dd; border-radius:8px; }
-    .formula { margin:.75rem 0; padding:.7rem; text-align:center; background:#f1f5f8; border-radius:8px; font-family:Georgia,serif; font-size:1.12rem; }
-    .small { color:var(--muted); font-size:.9rem; }
-    footer { max-width:1180px; margin:1rem auto 3rem; padding:0 1.2rem; color:var(--muted); font-size:.9rem; }
-    @media(max-width:850px) { .layout{display:block} nav{position:static;max-height:none;margin-bottom:1rem} nav .items{columns:2} }
-    @media(max-width:520px) { .flow{grid-template-columns:repeat(2,minmax(110px,1fr))} nav .items{columns:1} }
-    @media print { body{background:#fff;font-size:10pt} header{padding:1rem;color:#111;background:#fff;border-bottom:2px solid #333} header p,.eyebrow{color:#333} .links,nav{display:none} .layout{display:block;margin:0;padding:0} section{box-shadow:none;break-inside:avoid} details:not([open])>.inside{display:block} }
-  </style>
-</head>
-<body>
-<header>
-  <p class="eyebrow">Project learning companion</p>
-  <h1>Understanding the Synthetic RF Receiver</h1>
-  <p>A theory-first tour from the whole program down to individual functions and important lines. Read this beside the Python files; the aim is to understand why each stage exists, not just memorize commands.</p>
-  <div class="links">
-    <a href="README.md">README</a><a href="THEORY_AND_IMPLEMENTATION.md">Theory notes</a><a href="REPORT.md">Project report</a>
-    <a href="results/constellations.png">Constellations</a><a href="results/spectrum.png">Spectrum</a>
-  </div>
-</header>
-<div class="layout">
-  <nav aria-label="Guide contents">
-    <strong>Jump to</strong>
-    <div class="items">
-      <a href="#hierarchy">1. Program hierarchy</a><a href="#theory">2. Theory first</a><a href="#trace">3. One packet trace</a>
-      <a href="#experiment">4. Experiment runner</a><a href="#models">5. Config/data</a><a href="#modulation">6. Modulation</a>
-      <a href="#transmitter">7. Transmitter</a><a href="#channel">8. Channel</a><a href="#spectrum">9. Spectrum</a>
-      <a href="#receiver">10. Receiver</a><a href="#metrics">11. Metrics</a><a href="#tests">12. Tests</a>
-      <a href="#debug">13. Debugging</a><a href="#presentation">14. Presentation</a><a href="#glossary">15. Glossary</a>
-    </div>
-  </nav>
-  <main>
-    <section id="hierarchy">
-      <h2>1. Start with the whole program</h2>
-      <p class="lead">Think of this code as a laboratory. The experiment runner decides what to test; the transmitter makes a known signal; the channel damages it; the receiver tries to recover it; the metrics compare the answer with truth.</p>
-      <div class="flow">
-        <div>Command line<br><code>main()</code></div><div>Plan trials<br><code>run_experiment()</code></div><div>One test case<br><code>run_trial()</code></div><div>Generate frame<br><code>create_frame()</code></div>
-        <div>Bits → symbols<br><code>map_bits()</code></div><div>Apply channel<br><code>pass_through_channel()</code></div><div>Scan and receive<br><code>spectrum.py</code></div><div>Decode and score<br><code>receiver.py</code></div>
-        <div>Compare truth<br><code>evaluate()</code></div><div>Repeat conditions</div><div>Save CSV/JSON</div><div>Inspect plots/report</div>
-      </div>
-      <div class="table-wrap"><table><thead><tr><th>Layer</th><th>File</th><th>Responsibility</th><th>Why separate it?</th></tr></thead><tbody>
-        <tr><td>Orchestration</td><td><code>experiment.py</code></td><td>Run trials, combine results, write files.</td><td>Experiment settings should not be mixed into symbol math.</td></tr>
-        <tr><td>Shared data</td><td><code>models.py</code></td><td>Configuration and named result containers.</td><td>Every stage uses consistent units and field names.</td></tr>
-        <tr><td>Signal creation</td><td><code>modulation.py</code>, <code>transmitter.py</code></td><td>Bits become complex symbols and samples.</td><td>Describes the clean signal before channel impairments.</td></tr>
-        <tr><td>Environment</td><td><code>channel.py</code></td><td>Frequency/phase error and AWGN.</td><td>Represents what changes between transmitter and receiver.</td></tr>
-        <tr><td>Analysis</td><td><code>spectrum.py</code>, <code>receiver.py</code></td><td>Spectral scan, synchronization, classification, decoding.</td><td>Works on observations, not the original payload bits.</td></tr>
-        <tr><td>Evaluation</td><td><code>metrics.py</code></td><td>Compare the receiver's guesses with known ground truth.</td><td>The original bits are an answer key, not a receiver input.</td></tr>
-      </tbody></table></div>
-      <p><a href="src/rf_receiver/experiment.py">Open experiment.py</a> · <a href="src/rf_receiver/models.py">Open models.py</a> · <a href="src/rf_receiver/modulation.py">Open modulation.py</a></p>
-      <p>Read source paths from the project root. Line numbers in this guide correspond to the current source; function names are the best thing to search if a later edit changes line numbers.</p>
-    </section>
-
-    <section id="theory">
-      <h2>2. Theory first: bits, symbols, IQ, noise</h2>
-      <h3>2.1 Bits and symbols</h3>
-      <p>A bit is 0 or 1. Modulation groups bits and assigns each group a complex number called a <strong>symbol</strong>. That complex number is a location in the I/Q plane: <code>x = I + jQ</code>. The constellation is the set of legal locations.</p>
-      <div class="table-wrap"><table><thead><tr><th>Modulation</th><th>Points</th><th>Bits/symbol</th><th>Simple interpretation</th></tr></thead><tbody>
-        <tr><td>BPSK</td><td>2</td><td>1</td><td>Two opposite points on the I axis.</td></tr><tr><td>QPSK</td><td>4</td><td>2</td><td>Four phases on a circle.</td></tr>
-        <tr><td>8-PSK</td><td>8</td><td>3</td><td>Eight phases on a circle; points are closer.</td></tr><tr><td>16-QAM</td><td>16</td><td>4</td><td>A grid; both amplitude and phase vary.</td></tr>
-      </tbody></table></div>
-      <p>More points carry more bits per symbol, but noise has less distance to push a point before it becomes a neighboring symbol. This is the rate-versus-robustness tradeoff.</p>
-      <h3>2.2 Why complex baseband?</h3>
-      <p>A real radio carrier may oscillate millions or billions of times per second. Complex baseband IQ is a lower-rate representation that preserves the amplitude/phase information relevant to many receiver algorithms. “RF” in this project means synthetic complex-baseband data: no antenna, analog electronics, SDR, or physical transmission is modeled.</p>
-      <h3>2.3 Channel equation</h3>
-      <div class="formula">r[n] = s[n] exp(j(2π f<sub>Δ</sub> n / F<sub>s</sub> + φ)) + w[n]</div>
-      <ul><li><code>s[n]</code>: clean transmitted sample; <code>r[n]</code>: received sample.</li><li><code>F_s</code>: sample rate; <code>f_Δ</code>: carrier-frequency offset (CFO) in Hz.</li><li><code>φ</code>: fixed phase offset in radians; <code>w[n]</code>: complex random noise.</li></ul>
-      <p>The exponential has magnitude one and rotates the complex sample. Fixed phase rotates the whole constellation once; CFO makes the rotation continue over time.</p>
-      <h3>2.4 SNR and complex noise</h3>
-      <div class="formula">SNR<sub>dB</sub> = 10 log<sub>10</sub>(P<sub>signal</sub> / P<sub>noise</sub>)</div>
-      <p>The channel computes <code>P_noise = P_signal / 10**(SNR_dB/10)</code>. For complex noise, I and Q each receive variance <code>P_noise/2</code>; their sum is the intended total noise power.</p>
-      <h3>2.5 Why the known preamble?</h3>
-      <p>The payload is unknown. The preamble is a training sequence known to both ends. Comparing received pilot symbols with their known values lets the receiver estimate phase and CFO before making payload decisions. This version also assumes exact packet start and exact symbol timing, which keeps the first receiver understandable.</p>
-      <div class="callout warn"><strong>Be precise when presenting:</strong> preamble knowledge and exact timing are assumptions, not results that the software discovers automatically.</div>
-    </section>
-
-    <section id="trace">
-      <h2>3. One packet, followed in execution order</h2>
-      <ol>
-        <li><code>main()</code> parses options such as SNR, trial count, seed, and output folder.</li>
-        <li><code>run_experiment()</code> makes one <code>SimulationConfig</code> for each condition and trial.</li>
-        <li><code>run_trial()</code> creates a frame, passes it through a channel, scans its spectrum, calls the receiver, then evaluates it.</li>
-        <li><code>receive()</code> averages sample blocks, estimates carrier rotation from pilots, corrects the signal, classifies symbols, and demaps bits.</li>
-        <li><code>run_experiment()</code> groups metrics and creates output files and plots.</li>
-      </ol>
-      <pre><code>main
-  └─ run_experiment
-       └─ run_trial
-            ├─ create_frame ── map_bits
-            ├─ pass_through_channel ── rectangular_pulse_shape
-            ├─ coarse_frequency_estimate
-            ├─ receive
-            │    ├─ integrate_symbol_samples
-            │    ├─ estimate_carrier_offset
-            │    ├─ classify_modulation
-            │    └─ demap_symbols
-            └─ evaluate</code></pre>
-      <p>Keep <strong>truth</strong> and <strong>estimate</strong> separate. <code>frame.bits</code> is the original answer. <code>receiver_output.detected_bits</code> is the receiver's guess. Metrics may compare them only after decoding.</p>
-    </section>
-
-    <section id="experiment">
-      <h2>4. The experiment runner: <code>experiment.py</code></h2>
-      <p><a href="src/rf_receiver/experiment.py">Open the complete source.</a> This file coordinates the experiment; its numerical work is delegated to other modules.</p>
-      <details open><summary><code>run_trial(config)</code>, lines 23–39 — one complete trial</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>26</td><td><code>create_frame(config)</code></td><td>Make original bits, symbols, and known preamble.</td></tr><tr><td>27</td><td><code>pass_through_channel(...)</code></td><td>Build the noisy received samples.</td></tr>
-        <tr><td>28</td><td><code>receive(...)</code></td><td>Run the receiver on only the observed samples plus agreed frame structure.</td></tr><tr><td>29</td><td><code>evaluate(...)</code></td><td>Compare result to ground truth after the receiver is done.</td></tr>
-        <tr><td>30–35</td><td><code>coarse_frequency_estimate(...)</code></td><td>Calculate an independent, coarse spectrum-based frequency estimate. This estimate is not the one used for symbol correction.</td></tr>
-        <tr><td>36–38</td><td><code>spectral_scan_abs_error_hz</code></td><td>Measure the coarse scan's error for later reporting.</td></tr><tr><td>39</td><td><code>return ...</code></td><td>Return metrics and arrays that the runner needs for plots.</td></tr>
-      </tbody></table></div></div></details>
-      <details><summary><code>run_experiment(...)</code>, lines 97–186 — repeat and summarize</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>104–106</td><td>Validate trials; create folder</td><td>Reject zero repetitions and ensure output path exists.</td></tr><tr><td>108–111</td><td>Initialize result lists</td><td>Store all trials plus representative data for plots. The cleanest requested SNR is selected for constellation display.</td></tr>
-        <tr><td>112–115</td><td>Nested loops and seed</td><td>Visit every SNR, modulation, and trial. Seed offsets make each run deterministic but distinct.</td></tr><tr><td>116–120</td><td>Create settings</td><td>Sample rate is 1 MHz, 8 samples/symbol gives 125 ksymbols/s, and the experiment CFO is 0.017 times symbol rate = 2,125 Hz.</td></tr>
-        <tr><td>121–124</td><td>Round payload length</td><td>Each modulation needs whole symbols. 4,096 bits becomes 4,095 for 8-PSK because 4,096 is not divisible by 3.</td></tr><tr><td>127–130</td><td>Run and label trial</td><td>Append SNR and trial number to its metric record.</td></tr>
-        <tr><td>131–134</td><td>Store representative samples</td><td>Retain samples for the highest-SNR plots; QPSK supplies the example spectrum.</td></tr><tr><td>136–138</td><td>Group rows</td><td>Group results by true SNR and modulation.</td></tr>
-        <tr><td>140–167</td><td>Aggregate metrics</td><td>Average bit/modulation/NMSE scores and compute root-mean-square errors over trials.</td></tr><tr><td>169–185</td><td>Write files and plots</td><td>Save CSV, JSON, spectrum, and constellation diagrams.</td></tr>
-        <tr><td>186</td><td>Return results</td><td>Let the command line print the summary as well as saving it.</td></tr>
-      </tbody></table></div><div class="callout tip"><strong>Why repeat trials?</strong> Noise is random. Repetition prevents one unusually easy or hard noise realization from being mistaken for typical performance.</div></div></details>
-      <details><summary><code>main()</code>, lines 198–229 — command-line interface</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>199–205</td><td><code>ArgumentParser</code>, <code>--snr-db</code></td><td>Define CLI options. <code>nargs="+"</code> permits one or many SNR values.</td></tr><tr><td>207–210</td><td>Other options</td><td>Set trial count, seed, requested payload length, and output path without editing Python code.</td></tr>
-        <tr><td>211–213</td><td>Parse and call</td><td>Convert CLI text to Python types, then delegate the work to <code>run_experiment()</code>.</td></tr><tr><td>214–225</td><td>Print table</td><td>Show a quick rounded summary; CSV/JSON keep full precision.</td></tr>
-        <tr><td>228–229</td><td><code>__main__</code> guard</td><td>Run the CLI only when invoked as a program. Imports from tests do not start a sweep.</td></tr>
-      </tbody></table></div><pre><code>python -m rf_receiver.experiment --snr-db 15 20 --trials 5 --seed 12</code></pre></div></details>
-      <details><summary>Plot and file helpers — lines 42–95 and 189–195</summary><div class="inside"><ul>
-        <li><code>_write_spectrum_plot()</code> (42–69) selects Matplotlib's noninteractive <code>Agg</code> backend, obtains the spectrum, draws the coarse estimate marker, labels axes, saves a PNG, and closes the figure to release memory.</li>
-        <li><code>_write_constellation_plot()</code> (71–95) makes four axes, scatters real/I versus imaginary/Q samples, uses equal axis scaling so geometry is not distorted, then saves and closes.</li>
-        <li><code>_write_csv()</code> (189–195) gets column names from the first row, uses <code>DictWriter</code> to write header and records, and skips an empty list.</li>
-      </ul><p>The plotting helpers are separate from the receiver so visualization choices do not change demodulation decisions.</p></div></details>
-    </section>
-
-    <section id="models">
-      <h2>5. Settings and named data: <code>models.py</code></h2>
-      <p><a href="src/rf_receiver/models.py">Open models.py</a>. Dataclasses bundle related values into named objects.</p>
-      <details open><summary><code>SimulationConfig</code>, lines 12–40</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>12–13</td><td><code>@dataclass(frozen=True)</code></td><td>Generate constructor/comparison helpers and prevent accidental config mutation.</td></tr><tr><td>14–22</td><td>Default fields</td><td>Modulation, SNR, sample rate, samples/symbol, CFO, phase, payload bits, preamble length, and random seed.</td></tr>
-        <tr><td>24–26</td><td><code>__post_init__()</code></td><td>Validate immediately after construction so bad input fails at its source.</td></tr><tr><td>27–28</td><td>Rate/sample checks</td><td>Sample rate must be positive; fewer than two samples/symbol is rejected.</td></tr>
-        <tr><td>29–32</td><td>Payload checks</td><td>Require enough bits and exact divisibility by bits/symbol. Otherwise mapping cannot make complete symbols.</td></tr><tr><td>33–36</td><td>Preamble/CFO checks</td><td>Require a usable training sequence; constrain CFO to avoid more than half a symbol-rate turn per symbol and phase unwrapping ambiguity.</td></tr>
-        <tr><td>38–40</td><td><code>symbol_rate_hz</code></td><td>Derived rate = sample rate / samples per symbol.</td></tr>
-      </tbody></table></div></div></details>
-      <h3>Other containers</h3><ul><li><code>TransmittedFrame</code>: payload truth, payload symbols, full symbols, preamble length.</li><li><code>ChannelOutput</code>: clean transmitted samples, noisy received samples, noise power.</li><li><code>ReceiverOutput</code>: receiver estimates, corrected symbols, decoded bits, classification scores.</li></ul>
-      <p>Named fields make calls easier to read than passing a long tuple whose item order must be memorized.</p>
-    </section>
-
-    <section id="modulation">
-      <h2>6. Modulation and bit decisions: <code>modulation.py</code></h2>
-      <p><a href="src/rf_receiver/modulation.py">Open modulation.py</a>. This module defines a shared transmitter/receiver convention.</p>
-      <details open><summary>Constants and helpers, lines 7–30</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>7–8</td><td>Supported names and widths</td><td>Central place to list schemes and bits/symbol: BPSK 1, QPSK 2, 8PSK 3, 16QAM 4.</td></tr><tr><td>11–14</td><td><code>bits_per_symbol()</code></td><td>Validate name and look up its width.</td></tr>
-        <tr><td>17–21</td><td><code>_check_modulation()</code></td><td>Raise a clear error for misspelled/unsupported schemes.</td></tr><tr><td>24–30</td><td><code>_gray_to_binary()</code></td><td>Undo Gray coding with repeated XOR shifts to get a phase index for 8-PSK.</td></tr>
-      </tbody></table></div><p>Gray coding assigns neighboring points labels that differ by one bit. A nearest-neighbor symbol error is then more likely to create one bit error instead of several.</p></div></details>
-      <details><summary><code>constellation(modulation)</code>, lines 33–71</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>39–40</td><td>Validate and find width</td><td>Determine how many label bits are needed.</td></tr><tr><td>41–42</td><td>Create labels and bit rows</td><td>Enumerate all integer labels, then represent each as a fixed-width binary row.</td></tr>
-        <tr><td>44–45</td><td>BPSK</td><td>Label 0 maps to +1; label 1 maps to −1 on I.</td></tr><tr><td>46–53</td><td>QPSK</td><td>Dictionary maps each 2-bit integer to a phase; <code>exp(1j*phase)</code> creates a unit-circle point.</td></tr>
-        <tr><td>54–57</td><td>8-PSK</td><td>Gray label → binary phase index → equally spaced angle.</td></tr><tr><td>58–69</td><td>16-QAM</td><td>Two bits choose I and two choose Q from Gray levels −3,−1,+1,+3. Divide by √10: average I²=5 and Q²=5, giving unit average complex power.</td></tr>
-        <tr><td>71</td><td>Return arrays</td><td>Keep points and corresponding bit rows in the same order.</td></tr>
-      </tbody></table></div><pre><code>[0, 1] under BPSK  →  [+1+0j, -1+0j]
-[0, 0, 1, 1] under QPSK → points for labels 00 and 11</code></pre></div></details>
-      <details><summary><code>map_bits(bits, modulation)</code>, lines 74–86</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>76–77</td><td>Get points and width</td><td>Need the constellation and group size.</td></tr><tr><td>78–80</td><td>Normalize/check bits</td><td>Convert array-like input to uint8 and reject empty or non-binary data.</td></tr>
-        <tr><td>81–82</td><td>Divisibility check</td><td>Every input bit must fit into a full symbol group.</td></tr><tr><td>84</td><td><code>reshape(-1,width)</code></td><td>One row now equals one symbol's bits.</td></tr>
-        <tr><td>85</td><td>Binary weighted sum</td><td>Weights such as 8,4,2,1 turn each row into its integer label.</td></tr><tr><td>86</td><td>Point lookup</td><td>Index the constellation by each label.</td></tr>
-      </tbody></table></div></div></details>
-      <details><summary><code>demap_symbols(symbols, modulation)</code>, lines 89–96</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>91–94</td><td>Get candidates and validate</td><td>Make sure symbols exist and modulation is supported.</td></tr><tr><td>95</td><td>Distance and <code>argmin</code></td><td>Broadcasting measures each sample against every ideal point; choose the nearest point index.</td></tr><tr><td>96</td><td>Label lookup</td><td>Replace point indices with their bit rows and flatten to a bitstream.</td></tr>
-      </tbody></table></div><p>This nearest-point method is hard-decision demodulation: it throws away how close or uncertain the decision was.</p></div></details>
-      <details><summary><code>classify_modulation(symbols)</code>, lines 99–123</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>106–112</td><td>Shape, size, power checks</td><td>Reject too few or zero-power observations and compute average power for normalization.</td></tr><tr><td>114–116</td><td>Try candidate schemes</td><td>Classification means compare the received cloud with each legal point set.</td></tr>
-        <tr><td>117</td><td>Build distances</td><td>Rows are received symbols; columns are ideal points.</td></tr><tr><td>118</td><td>Normalized nearest MSE</td><td>Take nearest squared distance per received point, average, then divide by mean signal power.</td></tr>
-        <tr><td>119–120</td><td>Penalty and total score</td><td>Small penalty discourages a larger constellation if a smaller one fits equally well.</td></tr><tr><td>122–123</td><td>Select and return</td><td>Choose lowest score and return all scores for debugging.</td></tr>
-      </tbody></table></div><div class="callout warn"><strong>Known weakness:</strong> the penalty is a heuristic, not a validated statistical model-selection test. At low SNR, a larger constellation can fit noise better. That is why the 0 dB report shows misclassification for PSK.</div></div></details>
-    </section>
-
-    <section id="transmitter">
-      <h2>7. Transmitter: <code>transmitter.py</code></h2>
-      <p><a href="src/rf_receiver/transmitter.py">Open transmitter.py</a>.</p>
-      <details open><summary><code>create_frame(config)</code>, lines 11–25</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>13</td><td><code>default_rng(seed)</code></td><td>Seeded generator guarantees repeatable random payload.</td></tr><tr><td>14</td><td><code>integers(0,2,...)</code></td><td>Generate original 0/1 payload bits.</td></tr>
-        <tr><td>15</td><td><code>map_bits(...)</code></td><td>Turn payload into complex symbols using the selected modulation.</td></tr><tr><td>16–18</td><td>Build preamble</td><td>Make the configured number of symbols from all-zero bit groups. Their symbols are known by construction.</td></tr>
-        <tr><td>19</td><td><code>concatenate</code></td><td>Place training symbols before payload symbols.</td></tr><tr><td>20–25</td><td>Return frame object</td><td>Keep truth bits, payload symbols, complete frame symbols, and preamble length in named fields.</td></tr>
-      </tbody></table></div></div></details>
-      <details><summary><code>rectangular_pulse_shape(...)</code>, lines 28–30</summary><div class="inside"><p><code>np.repeat</code> repeats each symbol <code>samples_per_symbol</code> times. With 8 samples/symbol, one symbol becomes a flat block of 8 samples. This simple rectangular pulse matches the receiver's block averaging, but is less spectrally efficient than raised-cosine pulse shaping.</p></div></details>
-    </section>
-
-    <section id="channel">
-      <h2>8. Channel impairments: <code>channel.py</code></h2>
-      <p><a href="src/rf_receiver/channel.py">Open channel.py</a>.</p>
-      <details open><summary><code>pass_through_channel(symbols, config)</code>, lines 11–31</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>13</td><td>Pulse shape symbols</td><td>Move from symbol rate to sample rate.</td></tr><tr><td>14</td><td>Sample indices</td><td>Make n=0,1,2,... for carrier phase calculation.</td></tr>
-        <tr><td>15–18</td><td>Phase array</td><td>Calculate phase accumulation 2π f n/Fs and add the initial phase.</td></tr><tr><td>19</td><td>Rotate samples</td><td>Complex multiplication by a unit phasor applies CFO and phase impairment.</td></tr>
-        <tr><td>21–22</td><td>Power and noise power</td><td>Measure signal power, then rearrange the SNR equation to get noise power.</td></tr><tr><td>23</td><td>Noise seed</td><td>Use a distinct but reproducible random sequence from payload generation.</td></tr>
-        <tr><td>24–26</td><td>Complex AWGN</td><td>Add independent real/imaginary Gaussian components with half the total variance each.</td></tr><tr><td>27–31</td><td>Return output</td><td>Provide received noisy samples and related simulation truth values.</td></tr>
-      </tbody></table></div><div class="formula">w = √(P<sub>noise</sub>/2) (N<sub>I</sub> + jN<sub>Q</sub>)</div></div></details>
-    </section>
-
-    <section id="spectrum">
-      <h2>9. Coarse spectrum scan: <code>spectrum.py</code></h2>
-      <p><a href="src/rf_receiver/spectrum.py">Open spectrum.py</a>. The spectral scan helps inspect the signal and gives a coarse frequency estimate. It does not correct symbols.</p>
-      <details open><summary><code>power_spectrum(samples, sample_rate_hz)</code>, lines 8–25</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>13–17</td><td>Normalize and validate</td><td>Flatten complex samples and reject invalid input.</td></tr><tr><td>19</td><td>Hann window</td><td>Reduce leakage caused by abruptly starting/stopping the finite packet; the tradeoff is some peak broadening.</td></tr>
-        <tr><td>20</td><td>FFT size</td><td>Choose a power of two at least four times packet length. Zero padding makes bins denser for plotting, but does not add actual information.</td></tr><tr><td>21</td><td>FFT and shift</td><td>Convert time samples to frequency bins and put zero Hz in the center.</td></tr>
-        <tr><td>22–23</td><td>Power and frequency axes</td><td>Magnitude squared is power; FFT bin indices become hertz using the sample interval.</td></tr><tr><td>24–25</td><td>Relative dB and return</td><td>Normalize to strongest power for display, take 10 log10, and return frequency plus relative spectrum.</td></tr>
-      </tbody></table></div></div></details>
-      <details><summary><code>coarse_frequency_estimate(...)</code>, lines 28–55</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>40–41</td><td>Validate bandwidth assumptions</td><td>Both maximum offset and occupied bandwidth must be positive.</td></tr><tr><td>42–43</td><td>Obtain linear power</td><td>Convert relative dB back to linear weights; subtraction/averaging in dB would be wrong.</td></tr>
-        <tr><td>44–48</td><td>Choose signal/noise regions</td><td>Include possible offset plus signal bandwidth; bins outside provide a background estimate.</td></tr><tr><td>50</td><td>Median noise estimate</td><td>Median is robust against isolated spectral peaks.</td></tr>
-        <tr><td>51</td><td>Subtract baseline</td><td>Keep only positive excess power for a weighted center calculation.</td></tr><tr><td>52–54</td><td>Check remaining energy</td><td>Prevent division by zero or returning a meaningless value.</td></tr>
-        <tr><td>55</td><td>Power-weighted center</td><td>Return average frequency weighted by signal power. Random data and noise can still make this estimate inaccurate.</td></tr>
-      </tbody></table></div><div class="callout warn"><strong>Interpret carefully:</strong> the spectrum is broad and data-dependent. The default spectral scan error is much larger than the preamble CFO error. Use it as a coarse scan/plot, not the final synchronization result.</div></div></details>
-    </section>
-
-    <section id="receiver">
-      <h2>10. Receiver: timing blocks, carrier, modulation, bits</h2>
-      <p><a href="src/rf_receiver/receiver.py">Open receiver.py</a>.</p>
-      <details open><summary><code>integrate_symbol_samples(...)</code>, lines 11–18</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>13</td><td>Flatten complex input</td><td>Ensure the following reshape has predictable dimensions.</td></tr><tr><td>14</td><td>Trim incomplete tail</td><td>Only complete blocks of samples can represent a full symbol.</td></tr>
-        <tr><td>15–16</td><td>Reject empty signal</td><td>No full block means there is nothing to average.</td></tr><tr><td>17</td><td>Reshape to blocks</td><td>One row becomes one symbol's samples; assumes exact packet start and symbol timing.</td></tr>
-        <tr><td>18</td><td>Average each block</td><td>Integrate-and-dump / matched-filter-like estimate for a rectangular pulse.</td></tr>
-      </tbody></table></div></div></details>
-      <details><summary><code>estimate_carrier_offset(...)</code>, lines 21–42</summary><div class="inside"><p>Divide each received pilot by its known transmitted pilot. Ideally the pilot disappears, leaving a rotating phasor:</p><div class="formula">r[k] / p[k] ≈ exp(j(φ + 2π f<sub>Δ</sub> k/R<sub>s</sub>))</div><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>31–32</td><td>Normalize input arrays</td><td>Make same-type, one-dimensional pilot sequences.</td></tr><tr><td>33–36</td><td>Validate matching/nonzero pilots</td><td>Ratios require one received value for each known, nonzero symbol.</td></tr>
-        <tr><td>38</td><td><code>unwrap(angle(received / known))</code></td><td>Angles wrap at ±π; unwrapping removes artificial 2π jumps and restores a near-linear phase trend.</td></tr><tr><td>39–40</td><td>Index and line fit</td><td>Least-squares line fit estimates slope in radians/symbol and intercept in radians.</td></tr>
-        <tr><td>41</td><td>Convert to hertz</td><td>CFO = slope × symbol rate / 2π.</td></tr><tr><td>42</td><td>Return estimates</td><td>Give caller Hz offset, initial phase, and slope; correction needs phase and slope.</td></tr>
-      </tbody></table></div><p>A longer preamble provides more observations and a longer phase baseline, reducing sensitivity to noise. It costs packet overhead.</p></div></details>
-      <details><summary><code>receive(...)</code>, lines 45–78</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>57</td><td>Integrate symbols</td><td>Reduce sample-rate observations to symbol-rate observations.</td></tr><tr><td>58–60</td><td>Find known preamble</td><td>Use the frame format to select received pilots and their expected values.</td></tr>
-        <tr><td>61–63</td><td>Estimate frequency/phase</td><td>Fit the preamble phase progression.</td></tr><tr><td>65–66</td><td>Build inverse phasor</td><td>Multiply by exp(−j(phase+slope×index)) to undo estimated forward rotation.</td></tr>
-        <tr><td>67</td><td>Extract payload</td><td>Remove training symbols so only payload is classified/decoded.</td></tr><tr><td>68</td><td>Classify</td><td>Choose one supported constellation.</td></tr>
-        <tr><td>69</td><td>Demap</td><td>Turn corrected payload symbols into bits under the selected modulation.</td></tr><tr><td>71–78</td><td>Package output</td><td>Keep estimates, corrected symbols, decisions, and candidate scores for later evaluation.</td></tr>
-      </tbody></table></div><p><strong>Subtle point:</strong> the correction uses phase slope directly. The converted <code>offset_hz</code> is returned for reporting, not converted back for correction.</p></div></details>
-    </section>
-
-    <section id="metrics">
-      <h2>11. Evaluation: <code>metrics.py</code></h2>
-      <p><a href="src/rf_receiver/metrics.py">Open metrics.py</a>. The receiver must not peek at truth; evaluation compares truth only after receiver decisions are complete.</p>
-      <details open><summary><code>evaluate(...)</code>, lines 10–53</summary><div class="inside"><div class="table-wrap"><table class="lines"><tbody>
-        <tr><td>16–19</td><td>Get truth/prediction</td><td>Use original bits as expected values; ensure the decoded stream is long enough.</td></tr><tr><td>21</td><td>Error mask</td><td>Boolean vector marks each mismatch.</td></tr>
-        <tr><td>22–24</td><td>TP, FP, FN</td><td>Treat bit value 1 as positive for precision, recall, and F1.</td></tr><tr><td>25–27</td><td>Precision/recall/F1</td><td>Guard zero denominators and compute the harmonic mean.</td></tr>
-        <tr><td>29–33</td><td>Symbol MSE/NMSE</td><td>Compare corrected payload symbols with transmitted symbols; normalize error power by reference power.</td></tr><tr><td>34–36</td><td>RMSE/estimated SNR</td><td>Take square-root error; residual-based SNR is approximate and affected by wrong decisions.</td></tr>
-        <tr><td>38–53</td><td>Return dictionary</td><td>Named ordinary Python floats/strings serialize cleanly to JSON/CSV.</td></tr>
-      </tbody></table></div></div></details>
-      <ul><li><strong>BER:</strong> wrong bits / all bits; lower is better.</li><li><strong>Accuracy:</strong> correct bits / all bits = 1 − BER.</li><li><strong>F1:</strong> balances precision and recall for detecting 1s.</li><li><strong>NMSE:</strong> relative complex-symbol error; zero is perfect.</li><li><strong>CFO RMSE:</strong> root mean square frequency error over repeated trials.</li></ul>
-      <div class="callout warn"><strong>Wrong-modulation metric caveat:</strong> different schemes produce different bits per symbol. The current evaluator truncates a longer detected bit stream to the truth length. Thus, when classification is wrong, bit accuracy is not a clean apples-to-apples BER measurement. Use modulation accuracy and constellation diagnostics first; the low-SNR PSK bit scores show failure, not a trustworthy BER curve.</div>
-    </section>
-
-    <section id="tests">
-      <h2>12. Tests: what they check</h2>
-      <p><a href="tests/test_receiver.py">Open test_receiver.py</a>. Tests isolate assumptions before relying on a full experiment.</p>
-      <div class="table-wrap"><table><thead><tr><th>Test</th><th>Purpose</th><th>Why it matters</th></tr></thead><tbody>
-        <tr><td>Mapper/demapper round trip for each modulation</td><td>Check point labels and bit ordering.</td><td>Catches convention mismatch without channel noise.</td></tr>
-        <tr><td>Known carrier-offset spectrum</td><td>Check frequency units and coarse scan.</td><td>Separates frequency-axis bugs from classifier bugs.</td></tr>
-        <tr><td>Exact phase slope</td><td>Check line fit and CFO conversion.</td><td>Known noiseless input gives an exact expected answer.</td></tr>
-        <tr><td>High-SNR end-to-end test</td><td>Check all blocks together for each modulation.</td><td>Proves integration for an easy controlled condition, not real-world robustness.</td></tr>
-      </tbody></table></div>
-      <pre><code>.venv/bin/python -m pytest</code></pre>
-    </section>
-
-    <section id="debug">
-      <h2>13. Debugging: move from simple to difficult</h2>
-      <ol>
-        <li>Test mapping without noise: transmitted bits should round-trip exactly.</li><li>Inspect first frame symbols: preamble should have the configured length and precede payload.</li>
-        <li>Check raw spectrum and ensure sample rate/units match.</li><li>Compare true and estimated CFO before debugging bits.</li>
-        <li>Look at corrected constellation: spin indicates residual frequency/phase error; broad scatter suggests noise; wrong geometry suggests classification or mapping trouble.</li>
-        <li>Check selected modulation before trusting decoded bit metrics.</li><li>Raise SNR, fix seed, and isolate one condition before sweeping many impairments.</li>
-      </ol>
-      <div class="callout tip"><strong>Good debugging order:</strong> no noise → add CFO → add fixed phase → add moderate noise → sweep SNR. If everything is added at once, it is difficult to identify the broken assumption.</div>
-    </section>
-
-    <section id="presentation">
-      <h2>14. A concise presentation story</h2>
-      <ol><li><strong>Problem:</strong> recover a message from noisy IQ observations.</li><li><strong>Model:</strong> explain CFO, phase, and AWGN in the channel equation.</li><li><strong>Method:</strong> generate symbols, impair them, scan spectrum, estimate carrier from preamble, classify, demodulate.</li><li><strong>Evidence:</strong> show spectrum and constellation plots plus summary metrics.</li><li><strong>Interpretation:</strong> at 10/20 dB the default experiment works well; at 0 dB the simple PSK classifier fails.</li><li><strong>Limitations:</strong> known packet start/timing/preamble, rectangular pulse, one flat channel, four candidate modulations.</li><li><strong>Next:</strong> raised-cosine pulse shaping, timing recovery, and better model selection.</li></ol>
-      <div class="callout"><strong>Honest claim:</strong> this receiver works under stated synthetic conditions. It is not a real SDR receiver or a universal RF detector.</div>
-    </section>
-
-    <section id="glossary">
-      <h2>15. Mini glossary</h2>
-      <div class="table-wrap"><table><thead><tr><th>Word</th><th>Meaning</th></tr></thead><tbody>
-        <tr><td>AWGN</td><td>Independent Gaussian random noise added to samples.</td></tr><tr><td>Baseband/IQ</td><td>Complex low-frequency signal representation carrying I/Q information.</td></tr>
-        <tr><td>Carrier offset</td><td>Frequency mismatch that causes phase to rotate over time.</td></tr><tr><td>Constellation</td><td>Allowed complex symbol locations in I/Q plane.</td></tr>
-        <tr><td>Demodulation</td><td>Convert received symbols into bit labels.</td></tr><tr><td>FFT</td><td>Fast Fourier transform: time samples to frequency bins.</td></tr>
-        <tr><td>Ground truth</td><td>Known original data/parameters used to score the receiver afterward.</td></tr><tr><td>Matched filter</td><td>Receive operation shaped to collect energy from the known transmit pulse.</td></tr>
-        <tr><td>Preamble/pilot</td><td>Known symbols used for detection or parameter estimation.</td></tr><tr><td>Symbol rate</td><td>Symbols per second; it differs from bit rate when symbols carry multiple bits.</td></tr>
-        <tr><td>SNR</td><td>Signal-to-noise power ratio, usually expressed in dB.</td></tr>
-      </tbody></table></div>
-      <p>For a more continuous lesson, read <a href="THEORY_AND_IMPLEMENTATION.md">THEORY_AND_IMPLEMENTATION.md</a>; for the actual experiment results read <a href="REPORT.md">REPORT.md</a>.</p>
-    </section>
-  </main>
-</div>
-<footer><p>Standalone, offline HTML guide. Open <code>CODE_GUIDE.html</code> in a browser. The layout adapts to mobile and includes print styles for saving a PDF.</p></footer>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beginner Code Guide — P006 Blind IQ</title>
+<style>
+body{margin:0;background:#f3f7f9;color:#1b2933;font:16px/1.6 system-ui,Arial,sans-serif}header{padding:36px max(20px,calc((100% - 1100px)/2));background:#12364b;color:white}header h1{font-size:clamp(2rem,5vw,3rem);margin:.3em 0}header p{max-width:850px;color:#dfebf0}.layout{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px}nav,section{background:white;border:1px solid #c8d5dc;border-radius:9px;padding:18px}nav{position:sticky;top:15px;max-height:90vh;overflow:auto}nav a{display:block;text-decoration:none;padding:3px 0;color:#126188;font-size:.92rem}main{min-width:0}section{margin-bottom:16px;scroll-margin-top:15px}h2{color:#12364b;border-bottom:1px solid #c8d5dc;padding-bottom:8px}h3{color:#1d6687}a{color:#126188}code{background:#eef2f4;padding:1px 5px;border-radius:4px;font: .9em ui-monospace,Consolas,monospace}pre{overflow:auto;background:#14232d;color:#eef5f7;border-radius:7px;padding:14px;font: .86rem/1.5 ui-monospace,Consolas,monospace}pre code{background:transparent;padding:0;color:inherit}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.92rem}td,th{border:1px solid #c8d5dc;padding:8px;text-align:left;vertical-align:top}th{background:#eaf3f7}.call{padding:12px 15px;background:#eaf3f7;border-left:4px solid #1d6687;margin:14px 0}.warn{background:#fff4e6;border-color:#b66a24}.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.flow div{text-align:center;background:#eaf3f7;border:1px solid #c8d5dc;border-radius:6px;padding:10px;font-weight:bold}.flow small{display:block;font-weight:normal;color:#526874}details{border:1px solid #c8d5dc;border-radius:6px;padding:10px;margin:9px 0}summary{cursor:pointer;color:#1d6687;font-weight:bold}.small{color:#526874;font-size:.9rem}footer{max-width:1100px;margin:0 auto;padding:0 16px 20px;color:#526874}@media(max-width:800px){.layout{grid-template-columns:1fr}nav{position:static;max-height:none}}@media(max-width:560px){.flow{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+</style></head><body>
+<header><div>BEGINNER-FIRST PROJECT WALKTHROUGH</div><h1>P006: How the blind IQ receiver works</h1><p>This guide explains the real multi-source, file-based implementation in small steps. It distinguishes the current P006 receiver from an older known-preamble teaching baseline.</p><p><a href="README.md">README</a> · <a href="REPORT.md">Measured report</a> · <a href="REPORT.pdf">Expanded PDF</a> · <a href="ASSIGNMENT_CROSSWALK.md">Assignment crosswalk</a> · <a href="THEORY_AND_IMPLEMENTATION.md">Theory note</a></p></header>
+<div class="layout"><nav><b>Contents</b><a href="#goal">1. Goal</a><a href="#picture">2. Big picture</a><a href="#words">3. Essential words</a><a href="#run">4. Run it</a><a href="#files">5. File formats</a><a href="#journey">6. One capture's journey</a><a href="#psd">7. PSD and source count</a><a href="#sync">8. Carrier and timing</a><a href="#methods">9. Three classifiers</a><a href="#results">10. Results</a><a href="#map">11. Source map</a><a href="#legacy">12. Legacy baseline</a><a href="#limits">13. Assumptions</a><a href="#debug">14. Troubleshooting</a><a href="#study">15. Exercises</a></nav><main>
+<section id="goal"><h2>1. What is the project trying to do?</h2><p>Imagine opening a recording of radio-like data. It contains complex I/Q samples, but the program is not told how many transmitters made it or which modulation each used. P006 asks for a program that estimates these properties from the recording.</p><p>The active receiver accepts <b>IQ samples + sample rate + a declared samples-per-symbol setting</b>. It does not receive the original bits, generator labels, a frame object, or a known preamble. It supports one to five spectrally separated synthetic sources and BPSK, QPSK, 8PSK, or 16QAM.</p><div class="call warn"><b>Assignment limitation:</b> the provided folder contains the P006 sheet and common handbook, but no instructor IQ capture. Results in this project are from synthetic test data only. Do not claim a hidden teacher file passed.</div><p>Start with <a href="src/rf_receiver/blind_receiver.py">the receiver</a>, <a href="src/rf_receiver/experiment.py">the experiment runner</a>, <a href="src/rf_receiver/synthetic.py">the generator</a>, and <a href="tests/test_blind_analysis.py">the blind-pipeline tests</a>.</p></section>
+<section id="picture"><h2>2. The whole process in one picture</h2><div class="flow"><div>IQ file<small>complex samples + Fs</small></div><div>PSD scan<small>find raised bands</small></div><div>Fit sources<small>frequency, width, timing</small></div><div>Classify<small>three alternatives</small></div><div>Report<small>metrics, plots, bits</small></div></div><p>The generated drawing is <a href="results/architecture.png">results/architecture.png</a>. Data generation/scoring are separated from the receiver: the experiment can know the answer to calculate an error, but the receiver cannot see those labels.</p><ol><li><b>Loader:</b> understands storage formats and checks metadata.</li><li><b>Receiver:</b> sees only IQ and declared settings.</li><li><b>Evaluator:</b> compares receiver estimates with truth afterward.</li></ol></section>
+<section id="words"><h2>3. Essential words</h2><table><tr><th>Word</th><th>Plain meaning</th></tr><tr><td>I/Q</td><td>Two real channels I and Q represented as one complex number I + jQ.</td></tr><tr><td>Sample rate Fs</td><td>Complex samples recorded per second.</td></tr><tr><td>Symbol</td><td>One selected constellation point; it carries one or more bits.</td></tr><tr><td>Modulation</td><td>The rule that maps bits to complex points.</td></tr><tr><td>PSD</td><td>Estimated signal power as a function of frequency.</td></tr><tr><td>Carrier offset</td><td>Frequency displacement from IQ/baseband zero.</td></tr><tr><td>CFO</td><td>Carrier-frequency mismatch that causes phase to rotate over time.</td></tr><tr><td>NMSE</td><td>Normalized squared symbol error; here only the unknowable global phase rotation is ignored.</td></tr></table><p>At defaults, Fs is 4 MHz and samples per symbol is 32, so symbol rate is 125 ksymbols/s. This project uses rectangular symbol pulses; it is not a generic receiver for all radio waveforms.</p></section>
+<section id="run"><h2>4. Install and run</h2><pre><code>python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -e ".[dev]"
+python -m pytest -q</code></pre><p>Make a reproducible three-source capture:</p><pre><code>python -m rf_receiver.experiment generate \
+  --output results/synthetic/demo_capture.npz \
+  --sources 3 --snr-db 15 --seed 42 \
+  --modulations BPSK QPSK 16QAM --csv</code></pre><p>Analyze it as a separate input:</p><pre><code>python -m rf_receiver.experiment analyze results/synthetic/demo_capture.npz \
+  --classifier constellation --peak-threshold-db 6 \
+  --output results/demo-analysis</code></pre><p>The complete assignment sweep is <code>python -m rf_receiver.experiment</code>. Sensitivity is <code>python -m rf_receiver.experiment sensitivity --trials 10</code>.</p><p class="small">A quick smoke run: <code>python -m rf_receiver.experiment sweep --snr-db 0 9 27 --trials 5 --output results/smoke</code>.</p></section>
+<section id="files"><h2>5. IQ file formats</h2><p><a href="src/rf_receiver/iqio.py">iqio.py</a> supports:</p><table><tr><th>Format</th><th>Data</th><th>Rate</th></tr><tr><td>NPZ</td><td>Complex array named <code>iq</code>; may include sample-rate metadata.</td><td>Metadata or CLI override.</td></tr><tr><td>NPY</td><td>One-dimensional complex array.</td><td>Pass <code>--sample-rate-hz</code>.</td></tr><tr><td>CSV</td><td>Header columns <code>i,q</code>, one sample per row.</td><td>Pass <code>--sample-rate-hz</code>.</td></tr></table><p>The loader checks file existence, positive finite rate, at least 256 samples, and finite values. Its returned <code>IQRecord</code> has no truth field. NPY/CSV example:</p><pre><code>python -m rf_receiver.experiment analyze instructor_capture.csv \
+  --sample-rate-hz 4000000 --samples-per-symbol 32 \
+  --classifier glrt --peak-threshold-db 6 \
+  --output results/instructor-analysis</code></pre><div class="call warn"><b>Use the instructor's actual metadata.</b> Do not assume 4 MHz or 32 samples/symbol for an external capture.</div></section>
+<section id="journey"><h2>6. Follow one file through the code</h2><p><code>experiment.main()</code> parses a command:</p><ul><li><code>generate</code> calls <code>synthetic.save_record()</code>.</li><li><code>analyze</code> calls <code>iqio.load_iq()</code>, then <code>blind_receiver.analyze_iq()</code>.</li><li><code>sweep</code> creates captures, runs three methods on each same capture, and records metrics.</li><li><code>sensitivity</code> changes one parameter at a time.</li></ul><pre><code>read file → estimate PSD → find peaks
+          → isolate sources → estimate timing and CFO
+          → average into symbols → classify
+          → canonical phase → nearest-point bits</code></pre><p>Analysis JSON contains estimated carrier offset, 3-dB width, residual CFO, modulation, timing, scores, bits, and elapsed time. In a sweep, the scorer holds truth separately; truth is never passed into <code>analyze_iq()</code>.</p></section>
+<section id="psd"><h2>7. PSD and source counting</h2><p>In <a href="results/spectrum.png">the spectrum plot</a>, frequency is horizontal and power is vertical. Each source appears as a raised band around its carrier offset.</p><ol><li><code>estimate_power_spectrum()</code> averages Hann-windowed FFT periodograms.</li><li><code>scan_sources()</code> smooths and integrates nearby PSD bins.</li><li>Local peaks must exceed a robust background by the configured threshold.</li><li>Peaks too close to an already selected peak are suppressed.</li><li>At most five sources are retained.</li></ol><p>A local power centroid refines the peak center; smoothed half-power crossings estimate width. The threshold was calibrated separately. Candidates 2–6 dB tied at zero calibration count error, and the tie-break chose 6 dB. That value misses every source at −15 to −9 dB in the full test.</p></section>
+<section id="sync"><h2>8. Carrier and timing recovery</h2><p>After a peak is found, the receiver mixes the source toward zero and uses an FFT mask to reduce other channels. Timing looks for periodic sample-to-sample changes: rectangular symbols stay nearly flat within a symbol and change at boundaries. Aligned sample blocks are averaged (integrate-and-dump).</p><p>Within-symbol autocorrelation estimates coarse CFO while excluding pairs crossing symbol boundaries. A second symbol-rate estimate uses data-cancelling moments: PSK symbols raised to their modulation order, or a fourth moment for square 16-QAM. A Hann-windowed zero-padded FFT finds the narrow coherence peak; a local grid refines it.</p><div class="call"><b>Bug fix:</b> the old sparse global frequency grid could select a sidelobe and leave phase drift. The new peak search is covered by a 16-QAM test asserting correct class, carrier error under 2 Hz, and NMSE under 0.002.</div><p>The symbol clock is configured; timing recovery is not fully blind and arbitrary pulse shapes are not supported.</p></section>
+<section id="methods"><h2>9. Three modulation classifiers</h2><table><tr><th>Method</th><th>Simple explanation</th><th>Weak point</th></tr><tr><td>Constellation fit</td><td>Try ideal point patterns; choose lowest nearest-point error plus a small complexity penalty.</td><td>Noisy samples can seem to fit a denser constellation.</td></tr><tr><td>Moment GLRT</td><td>Measure six normalized radial/phase features; select the best calibrated Gaussian model.</td><td>Diagonal variance and calibration-distribution assumptions.</td></tr><tr><td>Linear SVM</td><td>Standardize same features; select greatest one-vs-rest margin.</td><td>Linear decision boundaries may not fit every distortion.</td></tr></table><p>All methods get the same separated symbols. GLRT/SVM training/calibration seeds are separate from test seeds. Score scales differ: lower is better for constellation/GLRT; higher margin is better for SVM.</p><p>After classification, nearest ideal-point decisions create bits. Because global PSK/QAM phase is ambiguous, bit labels can differ by a rotation; absolute blind BER is not reported. NMSE accounts only for that valid rotation.</p></section>
+<section id="results"><h2>10. What the measurements say</h2><p>The completed run has 450 unique captures, 15 SNR values, 30 captures/value, and 1,350 method rows. Full precision and confidence intervals are in <a href="results/summary.csv">summary.csv</a>, <a href="results/metrics.json">metrics.json</a>, and <a href="results/trial_metrics.csv">trial_metrics.csv</a>.</p><table><tr><th>Finding</th><th>Measurement</th></tr><tr><td>Source count at −15/−12/−9 dB</td><td>0/30 exact at each level; all sources missed.</td></tr><tr><td>Source count from 6 dB</td><td>30/30 exact at every point; Wilson 95% interval 0.886–1.000.</td></tr><tr><td>F1 at 21/24 dB</td><td>1.000 for all three methods.</td></tr><tr><td>Full-range macro-F1</td><td>.578 constellation, .590 GLRT, .629 SVM.</td></tr><tr><td>High-SNR bandwidth RMSE</td><td>About 5–7 kHz.</td></tr></table><p>Low-SNR examples pull down the aggregate mean. Increasing interference hurts modulation, width, and NMSE even where source count remains correct. See <a href="results/method_comparison.png">method comparison plot</a>.</p><p>The old file <code>results/constellations.png</code> is a historical pilot-assisted baseline artifact, not current P006 evidence.</p></section>
+<section id="map"><h2>11. Where to read next in the source</h2><table><tr><th>File</th><th>Responsibility</th></tr><tr><td><a href="src/rf_receiver/experiment.py"><code>experiment.py</code></a></td><td>CLI, calibration, sweeps, sensitivity, output.</td></tr><tr><td><a href="src/rf_receiver/iqio.py"><code>iqio.py</code></a></td><td>File parsing and validation.</td></tr><tr><td><a href="src/rf_receiver/synthetic.py"><code>synthetic.py</code></a></td><td>Multi-source generator and evaluation labels.</td></tr><tr><td><a href="src/rf_receiver/blind_receiver.py"><code>blind_receiver.py</code></a></td><td>PSD scan, fitting, synchronization, demapping.</td></tr><tr><td><a href="src/rf_receiver/classifiers.py"><code>classifiers.py</code></a></td><td>Features, constellation, GLRT, SVM.</td></tr><tr><td><a href="src/rf_receiver/modulation.py"><code>modulation.py</code></a></td><td>Constellations, bit mapping, hard demapping.</td></tr><tr><td><a href="src/rf_receiver/metrics.py"><code>metrics.py</code></a></td><td>Scoring and uncertainty.</td></tr><tr><td><a href="tests/test_blind_analysis.py"><code>test_blind_analysis.py</code></a></td><td>Blind-pipeline and CFO regression tests.</td></tr></table><p>Reading route: <code>main()</code> → <code>analyze_file()</code> → <code>load_iq()</code> → <code>analyze_iq()</code> → classifier → demapper → scorer.</p></section>
+<section id="legacy"><h2>12. The legacy receiver is different</h2><p><code>transmitter.py</code>, <code>channel.py</code>, and <code>receiver.py</code> implement an earlier one-link teaching demonstration with a generated frame and known training preamble. They remain useful for learning pilot-aided synchronization and are covered by their own regression tests.</p><p>They are not the P006 file-analysis solution. The blind receiver does not accept their frame object or preamble. Current entry points are <code>generate</code>, <code>analyze</code>, <code>sweep</code>, and <code>sensitivity</code> under <code>rf_receiver.experiment</code>.</p></section>
+<section id="limits"><h2>13. Assumptions and known limitations</h2><ul><li>Rectangular pulse and common known samples-per-symbol value.</li><li>PSD count assumes spectrally separated sources; overlapping sources can merge.</li><li>Interference is controlled band-limited noise, not every real RF impairment.</li><li>Only four modulation classes are considered.</li><li>Carrier values are baseband offsets, not absolute RF frequencies.</li><li>Blind rotational symmetry prevents absolute bit labels without reference.</li><li>The instructor-provided IQ file is absent and untested.</li></ul><p>These constraints define where the results apply; they should be explained during the defense.</p></section>
+<section id="debug"><h2>14. Troubleshooting</h2><details><summary>“Sample rate is missing”</summary><p>NPY and CSV do not carry the expected metadata. Add <code>--sample-rate-hz</code>. NPZ may embed a rate.</p></details><details><summary>“Zero sources detected”</summary><p>Check IQ format, sample rate, clock setting, threshold, and SNR. The measured system misses all sources in the three lowest SNR bins.</p></details><details><summary>“Carrier does not match my radio frequency”</summary><p>Estimate is relative to baseband zero. Use center-frequency metadata to recover absolute RF tuning.</p></details><details><summary>“Bits differ although the constellation looks good”</summary><p>Global PSK/QAM rotation is unidentifiable. Compare phase-invariant NMSE or add a pilot/differential coding.</p></details><details><summary>“My timing differs from the CSV”</summary><p>Runtime and estimates vary with seed, package versions, sample settings, and host load. Preserve configuration for reproducibility.</p></details></section>
+<section id="study"><h2>15. Learning exercises and presentation checklist</h2><ol><li>Generate one source at 24 dB and compare the three modulation methods.</li><li>Raise interference to −6 dB. Explain why count can be correct while NMSE worsens.</li><li>Read <code>estimate_power_spectrum()</code>; find the window, FFT, normalization, and overlap.</li><li>Read <code>scan_sources()</code>; explain the threshold and minimum spacing.</li><li>Inspect the six features in <code>classifiers.py</code>; explain scale/phase robustness.</li><li>Analyze an instructor capture only with its actual metadata and keep it held out from tuning.</li></ol><h3>Before presenting</h3><ul><li>Show the file-only receiver interface and 15×30 protocol.</li><li>Report count error, F1, carrier/BW RMSE, NMSE, runtime, and uncertainty.</li><li>Explain low-SNR failure, phase ambiguity, sample-clock assumption, and absent teacher IQ.</li><li>Fill in student number and run the required unknown-file test if available.</li></ul><p>More: <a href="REPORT.pdf">expanded scientific report</a>, <a href="REPORT.md">editable technical record</a>, <a href="ASSIGNMENT_CROSSWALK.md">requirement mapping</a>.</p></section>
+</main></div><footer><p>Guide corrected for the file-based P006 blind IQ pipeline. Source files and generated results are the primary evidence.</p></footer></body></html>
