@@ -1,0 +1,50 @@
+{
+  "selected_peak_threshold_db": 6.0,
+  "objective": "mean absolute source-count error",
+  "calibration_trials": 30,
+  "seed_start": 9000007,
+  "summary": [
+    {
+      "peak_threshold_db": 1.0,
+      "source_count_mae": 0.03333333333333333,
+      "calibration_trials": 30,
+      "objective": "mean absolute source-count error",
+      "selected": false
+    },
+    {
+      "peak_threshold_db": 2.0,
+      "source_count_mae": 0.0,
+      "calibration_trials": 30,
+      "objective": "mean absolute source-count error",
+      "selected": false
+    },
+    {
+      "peak_threshold_db": 3.0,
+      "source_count_mae": 0.0,
+      "calibration_trials": 30,
+      "objective": "mean absolute source-count error",
+      "selected": false
+    },
+    {
+      "peak_threshold_db": 4.0,
+      "source_count_mae": 0.0,
+      "calibration_trials": 30,
+      "objective": "mean absolute source-count error",
+      "selected": false
+    },
+    {
+      "peak_threshold_db": 5.0,
+      "source_count_mae": 0.0,
+      "calibration_trials": 30,
+      "objective": "mean absolute source-count error",
+      "selected": false
+    },
+    {
+      "peak_threshold_db": 6.0,
+      "source_count_mae": 0.0,
+      "calibration_trials": 30,
+      "objective": "mean absolute source-count error",
+      "selected": true
+    }
+  ]
+}

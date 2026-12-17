@@ -1,0 +1,4 @@
+snr_db,trial,seed,source_count_configured,interference_band,interference_to_signal_db,peak_threshold_db,classifier,source_count_true,source_count_estimated,source_count_abs_error,source_count_exact,matched_sources,modulation_accuracy,modulation_macro_f1,carrier_rmse_hz,bandwidth_rmse_hz,nmse,processing_time_s
+20.0,1,7,1,0,-8.0,6.0,constellation,1.0,1.0,0.0,1.0,1.0,1.0,1.0,195.59134440030903,30183.59375,1.587635210034187,0.027976623000085965
+20.0,1,7,1,0,-8.0,6.0,glrt,1.0,1.0,0.0,1.0,1.0,0.0,0.0,195.59134440030903,30183.59375,1.572157221774164,0.03783105100001194
+20.0,1,7,1,0,-8.0,6.0,svm,1.0,1.0,0.0,1.0,1.0,0.0,0.0,195.59134440030903,30183.59375,1.572157221774164,0.37148326400006226

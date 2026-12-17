@@ -1,0 +1,8 @@
+{
+  "source_file": "data/representative_iq.npz",
+  "output_file": "data/representative_iq.cf32",
+  "format": "GNU Radio complex float32 (interleaved float32 I/Q)",
+  "sample_rate_hz": 4000000.0,
+  "sample_count": 131104,
+  "samples_per_symbol": null
+}
