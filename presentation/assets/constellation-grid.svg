@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" role="img" aria-labelledby="title desc">
+  <title id="title">Ideal BPSK, QPSK, 8PSK, and 16QAM constellations</title>
+  <desc id="desc">Four complex-plane plots. The horizontal axis is in-phase I and the vertical axis is quadrature Q. Points show allowed symbol values.</desc>
+  <defs>
+    <filter id="s" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#153746" flood-opacity=".18"/></filter>
+  </defs>
+  <rect width="1000" height="620" rx="28" fill="#f7fafb"/>
+  <g font-family="Inter, ui-sans-serif, system-ui, sans-serif">
+    <g fill="#fff" stroke="#d5e1e5" stroke-width="2">
+      <rect x="20" y="20" width="470" height="275" rx="22"/><rect x="510" y="20" width="470" height="275" rx="22"/>
+      <rect x="20" y="325" width="470" height="275" rx="22"/><rect x="510" y="325" width="470" height="275" rx="22"/>
+    </g>
+    <g fill="#183746" font-size="23" font-weight="700">
+      <text x="48" y="57">BPSK</text><text x="538" y="57">QPSK</text><text x="48" y="362">8-PSK</text><text x="538" y="362">16-QAM</text>
+    </g>
+    <g stroke="#aabcc3" stroke-width="2">
+      <path d="M100 170H410M255 78V260"/><path d="M590 170H900M745 78V260"/>
+      <path d="M100 475H410M255 383V565"/><path d="M590 475H900M745 383V565"/>
+    </g>
+    <g fill="#667e88" font-size="15">
+      <text x="415" y="175">I</text><text x="260" y="82">Q</text>
+      <text x="905" y="175">I</text><text x="750" y="82">Q</text>
+      <text x="415" y="480">I</text><text x="260" y="387">Q</text>
+      <text x="905" y="480">I</text><text x="750" y="387">Q</text>
+    </g>
+    <g fill="#1b7890" stroke="#fff" stroke-width="3" filter="url(#s)">
+      <circle cx="345" cy="170" r="11"/><circle cx="165" cy="170" r="11"/>
+      <circle cx="808.6" cy="106.4" r="10"/><circle cx="681.4" cy="106.4" r="10"/><circle cx="681.4" cy="233.6" r="10"/><circle cx="808.6" cy="233.6" r="10"/>
+      <circle cx="345" cy="475" r="9"/><circle cx="318.6" cy="411.4" r="9"/><circle cx="255" cy="385" r="9"/><circle cx="191.4" cy="411.4" r="9"/>
+      <circle cx="165" cy="475" r="9"/><circle cx="191.4" cy="538.6" r="9"/><circle cx="255" cy="565" r="9"/><circle cx="318.6" cy="538.6" r="9"/>
+      <circle cx="830.4" cy="389.6" r="8"/><circle cx="773.5" cy="389.6" r="8"/><circle cx="716.5" cy="389.6" r="8"/><circle cx="659.6" cy="389.6" r="8"/>
+      <circle cx="830.4" cy="446.5" r="8"/><circle cx="773.5" cy="446.5" r="8"/><circle cx="716.5" cy="446.5" r="8"/><circle cx="659.6" cy="446.5" r="8"/>
+      <circle cx="830.4" cy="503.5" r="8"/><circle cx="773.5" cy="503.5" r="8"/><circle cx="716.5" cy="503.5" r="8"/><circle cx="659.6" cy="503.5" r="8"/>
+      <circle cx="830.4" cy="560.4" r="8"/><circle cx="773.5" cy="560.4" r="8"/><circle cx="716.5" cy="560.4" r="8"/><circle cx="659.6" cy="560.4" r="8"/>
+    </g>
+    <g fill="#52707b" font-size="14" font-weight="600">
+      <text x="355" y="160">0</text><text x="145" y="160">1</text>
+      <text x="813" y="98">00</text><text x="656" y="98">01</text><text x="655" y="252">11</text><text x="814" y="252">10</text>
+    </g>
+    <g fill="#607982" font-size="15">
+      <text x="48" y="277">2 points · 1 bit/symbol</text><text x="538" y="277">4 points · 2 bits/symbol</text>
+      <text x="48" y="582">8 points · 3 bits/symbol</text><text x="538" y="582">16 points · 4 bits/symbol</text>
+    </g>
+  </g>
+</svg>

@@ -155,4 +155,5 @@ python -m pytest
 - [`THEORY_AND_IMPLEMENTATION.md`](THEORY_AND_IMPLEMENTATION.md) — signal model and algorithm derivations.
 - [`matlab_simulink/README.md`](matlab_simulink/README.md) — MATLAB and Simulink companion, build/run steps, and scope differences.
 - [`ASSIGNMENT_CROSSWALK.md`](ASSIGNMENT_CROSSWALK.md) — requirement-by-requirement mapping to implementation/evidence.
+- [`presentation/README.md`](presentation/README.md) — focused Python-only Slidev presentation and GitHub Pages publishing instructions.
 - [`REPORT.md`](REPORT.md), [`REPORT.html`](REPORT.html), and [`REPORT.pdf`](REPORT.pdf) — measured report source and 32-page PDF. Complete the student-number field and run the instructor-selected unknown-file test before submission.

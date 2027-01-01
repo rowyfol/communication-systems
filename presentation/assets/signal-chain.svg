@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 430" role="img" aria-labelledby="title desc">
+  <title id="title">Synthetic IQ signal generation pipeline</title>
+  <desc id="desc">Random bits become constellation symbols, rectangular pulses, frequency-shifted sources, a combined IQ capture, and finally added interference and noise. Ground-truth labels go only to evaluation.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f4fbfb"/><stop offset="1" stop-color="#f8f5ff"/></linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0 0 12 6 0 12Z" fill="#52717d"/></marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#21404a" flood-opacity=".12"/></filter>
+  </defs>
+  <rect width="1500" height="430" rx="32" fill="url(#bg)"/>
+  <g font-family="Inter, ui-sans-serif, system-ui, sans-serif" text-anchor="middle">
+    <g fill="none" stroke="#78919a" stroke-width="4" marker-end="url(#arrow)">
+      <path d="M220 165H280"/><path d="M445 165H505"/><path d="M670 165H730"/><path d="M895 165H955"/><path d="M1120 165H1180"/>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="35" y="95" width="185" height="140" rx="22" fill="#e8f3ff" stroke="#91b8dd" stroke-width="2"/>
+      <rect x="280" y="95" width="165" height="140" rx="22" fill="#eeeaff" stroke="#aca0e1" stroke-width="2"/>
+      <rect x="505" y="95" width="165" height="140" rx="22" fill="#fff1df" stroke="#e3b56d" stroke-width="2"/>
+      <rect x="730" y="95" width="165" height="140" rx="22" fill="#e5f6ee" stroke="#82c2a0" stroke-width="2"/>
+      <rect x="955" y="95" width="165" height="140" rx="22" fill="#e7f5f6" stroke="#79b9bd" stroke-width="2"/>
+      <rect x="1180" y="95" width="285" height="140" rx="22" fill="#fff0f0" stroke="#df9a9a" stroke-width="2"/>
+    </g>
+    <g fill="#183746" font-size="25" font-weight="700">
+      <text x="127" y="145">Random</text><text x="127" y="178">bits</text>
+      <text x="362" y="145">Map to</text><text x="362" y="178">symbols</text>
+      <text x="587" y="145">Rectangular</text><text x="587" y="178">pulse</text>
+      <text x="812" y="145">Shift and</text><text x="812" y="178">combine</text>
+      <text x="1037" y="145">Clean IQ</text><text x="1037" y="178">mixture</text>
+      <text x="1322" y="145">Interference</text><text x="1322" y="178">+ AWGN noise</text>
+    </g>
+    <g fill="#526b76" font-size="17">
+      <text x="127" y="211">seeded RNG</text>
+      <text x="362" y="211">BPSK … 16-QAM</text>
+      <text x="587" y="211">samples/symbol</text>
+      <text x="812" y="211">carrier, phase, gain</text>
+      <text x="1037" y="211">complex samples</text>
+      <text x="1322" y="211">controlled SNR</text>
+    </g>
+    <path d="M810 255V300H1320V255" fill="none" stroke="#aa83bd" stroke-width="3" stroke-dasharray="8 8"/>
+    <rect x="520" y="306" width="600" height="78" rx="18" fill="#f6eff9" stroke="#c6a5d6" stroke-width="2"/>
+    <text x="820" y="338" fill="#573c67" font-size="20" font-weight="700">Ground truth is recorded separately</text>
+    <text x="820" y="366" fill="#695b70" font-size="16">used for scoring; not passed into blind IQ analysis</text>
+    <text x="40" y="48" text-anchor="start" fill="#43606a" font-size="18" font-weight="600">OFFLINE SYNTHETIC CAPTURE</text>
+  </g>
+</svg>

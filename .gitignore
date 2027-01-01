@@ -6,3 +6,7 @@ matlab_simulink/slprj/
 matlab_simulink/*.slxc
 matlab_simulink/p006_blind_receiver_smoke_*.slx
 matlab_simulink/p006_blind_receiver_smoke_*.slxc
+
+# Slidev presentation build artifacts
+presentation/node_modules/
+presentation/dist/
