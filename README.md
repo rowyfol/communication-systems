@@ -17,7 +17,7 @@ the bits. It is not given the number of signals or their modulations.
 | `final-report/` | Final report: LaTeX source, Makefile, figure script |
 | `emergency-mode/` | Offline build kit: vendored theme, scripts, CI configs |
 | `assignment/` | Assignment sheets |
-| `GnuRadio/`, `matlab_simulink/` | GNU Radio / Simulink work |
+| `GnuRadio/` | GNU Radio work |
 | `OLD_DIR/` | Old drafts, kept for reference |
 
 ## Run
