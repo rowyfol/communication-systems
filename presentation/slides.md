@@ -1,24 +1,44 @@
 ---
 title: P006 — Progress Report
+titleTemplate: '[Communication Systems] %s'
 lineNumbers: true
 theme: '@peacock0803sz/theme-watercolors'
 presenter: dev
 aspectRatio: 16/9
 layout: cover
-fonts:
-  provider: none
 ---
 
-# P006: Blind Analysis
+# Blind Analysis <br> of IQ Signals
 
-# of IQ Signals
-
-## Communication Systems 1 — progress report
-
-Ashkan Namjoo
+## P006 — Ashkan Namjoo, <br> Communication Systems 1
 
 <!--
 Hello. This is my progress report for project P006. First I explain what the project is. Then I explain the part I worked on most: how I generate the test IQ files with synthetic.py. At the end, my plan for GNU Radio or Simulink.
+-->
+
+---
+layout: toc
+---
+
+# Table of Contents
+
+<ol>
+  <li>What is this project?
+    <ol><li class="gray">Known and unknown, where I am now</li></ol>
+  </li>
+  <li>Why generate signals in Python?
+    <ol><li class="gray">Test files with known answers</li></ol>
+  </li>
+  <li>synthetic.py, step by step
+    <ol><li class="gray">Bits, symbols, carrier shift, interference, noise</li></ol>
+  </li>
+  <li>Next steps
+    <ol><li class="gray">GNU Radio or Simulink plan</li></ol>
+  </li>
+</ol>
+
+<!--
+This is the plan for tonight. First the project, then why I generate signals, then the generator code step by step, and at the end my next steps.
 -->
 
 ---
@@ -378,6 +398,8 @@ Next I want to build the same generator in GNU Radio. Each Python step becomes a
 These are the other items on my list. The most important one is testing with a file I did not generate myself, because my own files can hide my own mistakes.
 -->
 
+---
+layout: thanks
 ---
 
 # Summary
