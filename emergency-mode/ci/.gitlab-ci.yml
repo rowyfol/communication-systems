@@ -1,0 +1,24 @@
+# Copy this file to .gitlab-ci.yml in the repo root.
+stages: [build]
+build-pdfs:
+  stage: build
+  image: node:24
+  before_script:
+    - apt-get update && apt-get install -y texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended python3-pip
+    - pip install --break-system-packages numpy matplotlib || pip install numpy matplotlib
+  script:
+    - cd final-presentation
+    - cp ../emergency-mode/presentation-offline/package.json package.json
+    - cp ../emergency-mode/presentation-offline/package-lock.json package-lock.json
+    - npm ci
+    - npx slidev build slides.md
+    - npx slidev export slides.md --format pdf --output final-presentation.pdf
+    - cd ../final-report
+    - make figures || true
+    - pdflatex -interaction=nonstopmode main.tex
+    - pdflatex -interaction=nonstopmode main.tex
+    - mv main.pdf final-report.pdf
+  artifacts:
+    paths:
+      - final-presentation/final-presentation.pdf
+      - final-report/final-report.pdf

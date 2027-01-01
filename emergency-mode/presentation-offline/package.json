@@ -1,0 +1,22 @@
+{
+  "name": "final-presentation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "slidev slides.md",
+    "build": "slidev build slides.md",
+    "export": "slidev export slides.md --format pdf"
+  },
+  "dependencies": {
+    "@peacock0803sz/theme-watercolors": "file:../emergency-mode/vendor/peacock0803sz-theme-watercolors-1.2.1.tgz",
+    "@slidev/cli": "54.0.0",
+    "vue": "^3.5.27"
+  },
+  "devDependencies": {
+    "@slidev/addon-katex": "^54.0.0",
+    "@slidev/addon-mermaid": "^54.0.0",
+    "@slidev/addon-monaco": "^54.0.0",
+    "@slidev/export": "^54.0.0",
+    "playwright-chromium": "1.66.1"
+  }
+}

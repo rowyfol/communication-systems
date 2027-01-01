@@ -1,0 +1,14 @@
+geometry
+graphicx
+xcolor
+booktabs
+amsmath
+amssymb
+listings
+caption
+float
+enumitem
+fancyhdr
+titlesec
+pgf
+hyperref

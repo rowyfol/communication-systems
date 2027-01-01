@@ -1,0 +1,37 @@
+# Copy this file to .github/workflows/build.yml in the repo root.
+name: Build presentation and report
+on:
+  push:
+    paths: ["final-presentation/**", "final-report/**", "emergency-mode/**"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Build presentation (vendored theme)
+        working-directory: final-presentation
+        run: |
+          cp ../emergency-mode/presentation-offline/package.json package.json
+          cp ../emergency-mode/presentation-offline/package-lock.json package-lock.json
+          npm ci
+          npx slidev build slides.md
+          npx slidev export slides.md --format pdf --output final-presentation.pdf
+      - name: Install TeX Live
+        run: sudo apt-get update && sudo apt-get install -y texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended
+      - name: Build report
+        working-directory: final-report
+        run: |
+          python3 -m pip install numpy matplotlib
+          make figures || true
+          pdflatex -interaction=nonstopmode main.tex
+          pdflatex -interaction=nonstopmode main.tex
+          mv main.pdf final-report.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p006-pdfs
+          path: |
+            final-presentation/final-presentation.pdf
+            final-report/final-report.pdf
