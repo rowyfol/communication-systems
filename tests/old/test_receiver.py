@@ -1,13 +1,13 @@
 import numpy as np
 import pytest
 
-from rf_receiver.channel import pass_through_channel
-from rf_receiver.metrics import evaluate
-from rf_receiver.models import SimulationConfig
+from rf_receiver.old.channel import pass_through_channel
+from rf_receiver.old.metrics import evaluate
+from rf_receiver.old.models import SimulationConfig
 from rf_receiver.modulation import SUPPORTED_MODULATIONS, bits_per_symbol, demap_symbols, map_bits
-from rf_receiver.receiver import estimate_carrier_offset, receive
-from rf_receiver.spectrum import coarse_frequency_estimate
-from rf_receiver.transmitter import create_frame
+from rf_receiver.old.receiver import estimate_carrier_offset, receive
+from rf_receiver.old.spectrum import coarse_frequency_estimate
+from rf_receiver.old.transmitter import create_frame
 
 
 @pytest.mark.parametrize("modulation", SUPPORTED_MODULATIONS)

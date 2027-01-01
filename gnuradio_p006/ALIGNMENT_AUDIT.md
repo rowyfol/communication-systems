@@ -29,7 +29,7 @@ It is **not possible to claim that every assignment item is fully completed** un
 | Common requirement | Evidence | Status and caveat |
 |---|---|---|
 | Executable model/block diagram | `flowgraphs/p006_blind_receiver.grc`, `results/architecture.png` | Implemented. The GRC graph is a one-capture visual model; batch measurements remain in the Python experiment runner. |
-| Ideal/reference case and unit tests | `tests/test_blind_analysis.py`, `tests/test_receiver.py` | Implemented in this copy. Added a high-SNR/no-interference blind reference case and a noiseless known-preamble baseline case. |
+| Ideal/reference case and unit tests | `tests/test_blind_analysis.py`, `tests/old/test_receiver.py` | Implemented in this copy. Added a high-SNR/no-interference blind reference case and a noiseless known-preamble baseline case. |
 | At least 15 SNR values and 30 independent trials per value | `experiment.py`, copied `REPORT.md`, `results/` | Implemented in the existing full protocol: 15 values from −15 to +27 dB and 30 trials each. The report records low-SNR failures. |
 | At least five sensitivity parameters | `run_sensitivity()` | Implemented: SNR, source count, interference level, samples/symbol, and symbol count. |
 | Calibration/test separation, uncertainty, fair comparisons | `experiment.py`, `metrics.py`, copied CSV/JSON | Implemented with separate seed families and confidence intervals. The independent unit is a capture, not each classifier row. |

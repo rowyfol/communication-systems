@@ -1,6 +1,6 @@
 # From P006 Signal Theory to the Implemented Receiver
 
-This note describes the assignment in `ilovepdf_split-range/Analog_Communications_68_Projects_Final_V3-20.pdf`. The central implementation is the file-based blind receiver in `src/rf_receiver/blind_receiver.py`, not the older pilot-assisted demonstration in `receiver.py`.
+This note describes the assignment in `ilovepdf_split-range/Analog_Communications_68_Projects_Final_V3-20.pdf`. The central implementation is the file-based blind receiver in `src/rf_receiver/blind_receiver.py`, not the older pilot-assisted demonstration in `src/rf_receiver/old/receiver.py`.
 
 ## 1. Problem statement and what is known
 

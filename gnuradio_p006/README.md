@@ -83,6 +83,8 @@ The active P006 algorithms are not generic modulation blocks:
 
 These routines are retained rather than replaced by visually similar but behaviorally different generic blocks. The GRC graph makes the real input, scan/recovery stages, per-source outputs, and visual evidence easy to present.
 
+The earlier known-preamble, single-link teaching baseline is preserved under `src/rf_receiver/old/` and its regression tests are under `tests/old/`. It is not used by the active blind P006 flowgraph. `modulation.py` remains shared by both implementations.
+
 ## Assignment check
 
 See `ALIGNMENT_AUDIT.md` for a requirement-by-requirement check against both supplied PDFs, including the remaining instructor-file and model-assumption caveats. The PDFs are copied under `assignment/ilovepdf_split-range/`.

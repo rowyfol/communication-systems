@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .modulation import classify_modulation, constellation, demap_symbols
+from ..modulation import classify_modulation, constellation, demap_symbols
 from .models import ReceiverOutput, SimulationConfig, TransmittedFrame
 
 

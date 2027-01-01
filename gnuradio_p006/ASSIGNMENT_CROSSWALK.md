@@ -21,7 +21,7 @@ Source: `assignment/ilovepdf_split-range/Analog_Communications_68_Projects_Final
 
 | Handbook item | Project implementation/evidence |
 |---|---|
-| Ideal/reference test and unit tests | `tests/test_receiver.py` verifies the noiseless known-preamble reference; `tests/test_blind_analysis.py` verifies an ideal high-SNR blind case, the scan/recovery split equivalence, file loading, source counting, classifier API, and Wilson intervals. |
+| Ideal/reference test and unit tests | `tests/old/test_receiver.py` verifies the noiseless known-preamble reference; `tests/test_blind_analysis.py` verifies an ideal high-SNR blind case, the scan/recovery split equivalence, file loading, source counting, classifier API, and Wilson intervals. |
 | At least 15 SNR values and 30 repetitions per value | Default `python -m rf_receiver.experiment` uses -15 to +27 dB in 3 dB increments and 30 trials at every point. |
 | Independent seeds and uncertainty | Calibration, SVM training, and test use distinct seed families; trial CSV stores seeds; Wilson intervals and 95% mean confidence intervals are written. |
 | At least five sensitivity parameters | Sensitivity command varies SNR, source count, interference level, samples per symbol, and symbol count one at a time. |

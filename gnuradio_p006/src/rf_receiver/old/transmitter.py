@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .modulation import bits_per_symbol, map_bits
+from ..modulation import bits_per_symbol, map_bits
 from .models import SimulationConfig, TransmittedFrame
 
 

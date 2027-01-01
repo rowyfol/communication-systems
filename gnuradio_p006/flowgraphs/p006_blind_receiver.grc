@@ -29,7 +29,7 @@ options:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [8, 8]
+    coordinate: [1784, 8.0]
     rotation: 0
     state: enabled
 
@@ -44,7 +44,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 480]
+    coordinate: [16, 400.0]
     rotation: 0
     state: enabled
 - name: capture_samples
@@ -56,7 +56,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 144]
+    coordinate: [1784, 320.0]
     rotation: 0
     state: enabled
 - name: classifier
@@ -68,7 +68,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 368]
+    coordinate: [24, 208.0]
     rotation: 0
     state: enabled
 - name: iq_file
@@ -81,7 +81,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 424]
+    coordinate: [16, 304.0]
     rotation: 0
     state: enabled
 - name: max_sources
@@ -93,7 +93,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 256]
+    coordinate: [24, 16.0]
     rotation: 0
     state: enabled
 - name: max_symbols
@@ -105,7 +105,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 200]
+    coordinate: [1784, 424.0]
     rotation: 0
     state: enabled
 - name: peak_excess_db
@@ -117,7 +117,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 312]
+    coordinate: [24, 112.0]
     rotation: 0
     state: enabled
 - name: samp_rate
@@ -129,7 +129,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 32]
+    coordinate: [1784, 128.0]
     rotation: 0
     state: enabled
 - name: samples_per_symbol
@@ -141,7 +141,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [32, 88]
+    coordinate: [1784, 224.0]
     rotation: 0
     state: enabled
 - name: capture_window
@@ -797,7 +797,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [728, 704.0]
+    coordinate: [720, 696.0]
     rotation: 0
     state: enabled
 - name: p006_source_scan

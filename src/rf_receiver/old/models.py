@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .modulation import SUPPORTED_MODULATIONS, bits_per_symbol
+from ..modulation import SUPPORTED_MODULATIONS, bits_per_symbol
 
 
 @dataclass(frozen=True)

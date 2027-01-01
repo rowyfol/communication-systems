@@ -120,14 +120,13 @@ src/rf_receiver/
   synthetic.py        1–5 source test-capture generation and evaluation-only labels
   blind_receiver.py  PSD peak scan, carrier/bandwidth fit, filtering, CFO/timing, demodulation
   classifiers.py      constellation fit, feature extraction, GLRT and linear SVM
-  metrics.py          blind-evaluation metrics and the retained pilot-baseline metrics
+  metrics.py          blind-evaluation metrics and uncertainty
   modulation.py       BPSK/QPSK/8-PSK/16-QAM constellations, mapper and hard demapper
-  receiver.py         earlier single-link known-preamble baseline; not used by the blind CLI
-  transmitter.py      earlier single-link baseline transmitter; not used by the blind CLI
-  channel.py          earlier single-link baseline channel; not used by the blind CLI
+  old/                retained known-preamble single-link teaching/regression baseline
+    receiver.py, transmitter.py, channel.py, spectrum.py, models.py, metrics.py
 tests/
   test_blind_analysis.py  file input, source-count, classifier, and independent receiver tests
-  test_receiver.py        regression tests for the retained known-preamble baseline
+  old/test_receiver.py    regression tests for the retained known-preamble baseline
 ```
 
 The known-preamble modules remain as an educational comparison/regression baseline. They are **not** the P006 file-analysis pipeline.
