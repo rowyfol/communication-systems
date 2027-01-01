@@ -152,9 +152,9 @@ class SyntheticConfig:
     interference_band: int = 1
 ```
 
-All settings are in one place. `frozen=True` means they cannot change during a run.
+`frozen=True` = settings cannot change during a run.
 
-<small>`seed` = starting number for the random generator. Same seed → same random choices → same file. Change the seed, get a new file.</small>
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Reading it line by line: 4 million samples per second · 32 samples make one symbol · 4096 symbols per signal · 2 signals in the file · signal 15 dB stronger than noise · `seed` = starting number for randomness (same seed → same file) · interference placed in band 1 (the middle).</div>
 
 <!--
 All settings are in one dataclass. Sample rate 4 megahertz, 32 samples per symbol, 4096 symbols per signal. Source count is between 1 and 5, the code checks this. SNR and seed are also settings, because in experiments I change them many times.
@@ -216,7 +216,7 @@ return points[labels]                        # pick the points
 
 Example: QPSK, bits `1 0` → label 2 → third constellation point.
 
-<small>`rng.integers(0, 2, ...)` = random integers, only 0 or 1. That is our random bit stream.</small>
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: `width` = bits in one symbol (QPSK: 2) · `rng.integers(0, 2, ...)` = random 0s and 1s · `reshape(-1, width)` = cut the long bit list into small groups · `@` = multiply each group by powers of two, so bits become a number · `points[labels]` = take the constellation point with that number.</div>
 
 <!--
 First I ask how many bits one symbol carries. Then I generate random bits. In map_bits, bits are grouped, each group becomes a number, and that number selects a point from the constellation table. For QPSK the bits 1 and 0 make the number 2, so we take point number 2.
@@ -246,6 +246,8 @@ pulse = np.repeat(symbols, samples_per_symbol)
 
 4096 symbols × 32 = 131,072 samples per signal.
 
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Why repeat at all? The file contains samples, not symbols. Each symbol must fill its 32 sample positions.</div>
+
 <!--
 The symbol rate is lower than the sample rate. One symbol lasts 32 samples. In my generator I simply repeat the same value 32 times. This is a rectangular pulse. It is the simplest choice. Later, in GNU Radio, I can try a root-raised-cosine filter instead and compare.
 -->
@@ -266,7 +268,7 @@ source[timing_offset:stop] = gain * pulse * np.exp(
           * sample_index[...] / Fs + phase_rad))
 ```
 
-<small>`anchor_hz` = fixed starting frequency. `rng.uniform(a, b)` = random number between a and b. Carrier = anchor + small random shift.</small>
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: `timing_offset` = signal starts a few samples late · `phase_rad` = starting angle of the wave · `carrier_hz` = anchor + small random shift (`rng.uniform(a,b)` = random number between a and b) · `gain` = volume, 0.75–1.25 · last line puts the signal into the empty array, multiplied by the rotating exponential — that rotation moves it to the carrier. `1j` is Python's imaginary unit.</div>
 
 <!--
 This is the most important line in the file. Anchor means a fixed starting point. Uniform means every value in the range is equally likely. So the carrier is near the anchor, but never exactly on it. Multiplying by e to the power j 2 pi f n over Fs moves the signal to frequency f. Before that, I choose random values: timing offset, phase, exact carrier near an anchor frequency, and gain. These random values make the test realistic, because the receiver does not know them.
@@ -283,7 +285,7 @@ combined += source
 - The loop runs once per signal (1 to 5 times)
 - Carriers are chosen from anchors: −1.5, −0.75, 0, +0.75, +1.5 MHz
 - Anchors keep signals separated in frequency, like channels on a radio
-- <small>`rng.choice(..., replace=False)` = pick anchors randomly, each anchor at most once.</small>
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">`combined += source` = add this signal sample-by-sample into the mix. `rng.choice(..., replace=False)` = pick anchors randomly, each at most once.</div>
 - Small random shift (±35 kHz) so the receiver cannot memorize positions
 
 <!--
@@ -314,6 +316,7 @@ combined += jammer * np.sqrt(jammer_power)
 - Noise only in a small band, placed on top of one signal
 - Default power: 15 dB below that signal
 - It tests if the receiver still works with a nearby interferer
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: make noise, keep only a narrow band (FFT, delete outside the band, inverse FFT) · `10 ** (dB/10)` turns decibels back into a power ratio · `sqrt` because power = amplitude squared.</div>
 
 <!--
 Interference is different from normal noise. It is concentrated in one frequency band, on top of one of the signals. I make it by filtering white noise in the frequency domain. Its power is set relative to the target signal, by default 15 dB below it.
@@ -333,8 +336,9 @@ combined += awgn
 
 - SNR sets noise power relative to signal power
 - Noise power is split between I and Q, so `/ 2.0`
-- <small>`standard_normal` = random numbers from a bell curve, mean 0. This is the shape of thermal noise.</small>
 - In experiments I sweep SNR from −15 dB to +27 dB
+
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: noise power = signal power ÷ SNR ratio · `standard_normal` = bell-curve random numbers, mean 0 · real part = I, imaginary part = Q · `sqrt(noise_power/2)` scales noise to exactly the wanted power.</div>
 
 <!--
 SNR is signal power divided by noise power. From the SNR value I calculate the noise power. The noise is complex, with a real part and an imaginary part, so each part gets half of the power. That is the reason for dividing by two.
@@ -349,9 +353,7 @@ samples, truth = generate_record(config, modulations)
 write_iq_npz(path, samples, config.sample_rate_hz, truth)
 ```
 
-- The file contains IQ samples and the sample rate
-- Truth (carriers, modulations, bits) is saved separately for scoring
-- The receiver loader does not pass the truth to the receiver
+- File = IQ samples + sample rate. `truth` = real answers, saved only for scoring; receiver never sees it
 
 ```bash
 python -m rf_receiver.experiment generate \
@@ -359,6 +361,8 @@ python -m rf_receiver.experiment generate \
   --sources 3 --snr-db 15 --seed 42 \
   --modulations BPSK QPSK 16QAM --csv
 ```
+
+<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Flags: `--sources` how many signals · `--snr-db` noise level · `--seed` which random file · `--csv` also save i,q as text. `.npz` = NumPy file with arrays inside.</div>
 
 <!--
 At the end I save the IQ samples. I also save the truth, but only for scoring the experiments. The important point: when the receiver loads the file, it gets only the samples and the sample rate. It does not see the truth. With this command I can generate a demo file with three signals.
