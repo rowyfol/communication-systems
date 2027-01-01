@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+<defs><filter id="b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="70"/></filter></defs>
+<rect width="960" height="540" fill="#f7f5ee"/>
+<g filter="url(#b)"><circle cx="920" cy="520" r="230" fill="#b7d3c0" opacity="0.4"/><circle cx="40" cy="40" r="200" fill="#f4d9ae" opacity="0.35"/><circle cx="880" cy="40" r="170" fill="#b9cbdd" opacity="0.35"/></g></svg>
