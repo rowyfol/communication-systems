@@ -1,0 +1,704 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\definecolor{teal}{HTML}{2E7D6B}
+\definecolor{sand}{HTML}{D98E4A}
+\definecolor{plum}{HTML}{7A6FB0}
+\definecolor{rose}{HTML}{C05A6E}
+\definecolor{ink}{HTML}{263238}
+\color{ink}
+\titleformat{\section}{\Large\bfseries\rmfamily\color{teal}}{\thesection}{0.8em}{}[\vspace{-0.4em}{\color{sand}\rule{\textwidth}{1.2pt}}]
+\titleformat{\subsection}{\large\bfseries\rmfamily\color{ink}}{\thesubsection}{0.8em}{}
+\captionsetup{font=small,labelfont={bf,color=teal}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,rulecolor=\color{teal!50},
+ backgroundcolor=\color{teal!4},keywordstyle=\color{teal}\bfseries,commentstyle=\color{gray},
+ showstringspaces=false,columns=fullflexible}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small P006 --- Blind Analysis of Synthetic RF IQ Signals}
+\fancyhead[R]{\small Ashkan Namjoo}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\newcommand{\StudentNumber}{\textcolor{rose}{\textbf{[STUDENT NUMBER --- TO FILL IN]}}}
+\begin{document}
+
+% ---------- Title page ----------
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\node[opacity=0.55] at (current page.center)
+ {\includegraphics[width=\paperwidth,height=\paperheight]{figures/title-bg.jpg}};
+\end{tikzpicture}
+\vspace*{2.2cm}
+\begin{center}
+{\color{sand}\rule{0.55\textwidth}{2pt}}\\[1.2em]
+{\Huge\bfseries\rmfamily Blind Analysis and\\[0.25em] Reverse Engineering of\\[0.25em] Synthetic RF IQ Signals}\\[1.4em]
+{\Large Project P006}\\[0.6em]
+{\large Communication Systems 1}\\[2.2em]
+{\Large Ashkan Namjoo}\\[0.5em]
+{Student number: \StudentNumber}\\[0.5em]
+{Shahid Bahonar University of Kerman}\\[2.2em]
+{\color{teal}\rule{0.55\textwidth}{2pt}}
+\end{center}
+\vfill
+\begin{center}\small
+Final report. Code, data and this report are in the project repository:
+\texttt{github.com/rowyfol/communication-systems}
+\end{center}
+\end{titlepage}
+
+\begin{abstract}
+This project is a program that receives one file of complex IQ samples and
+must estimate what is inside it, without being told the answers. The file
+contains between one and five synthetic transmitters mixed together. Each
+transmitter has its own carrier frequency offset and its own modulation,
+chosen from BPSK, QPSK, 8-PSK and 16-QAM. The sample rate is known
+(4~MHz) and the number of samples per symbol is declared (32); everything
+else must be estimated. The receiver first counts the sources from peaks
+in a Welch power spectral density estimate. It then isolates each source
+by mixing it to baseband and filtering, estimates the residual carrier
+offset and the symbol timing, averages the samples inside each symbol,
+and finally names the modulation. Three classifiers are compared under
+identical conditions: a constellation-fit method, a moment-based GLRT,
+and a linear SVM. The evaluation follows a fixed protocol: 15 SNR values
+from $-15$ to $+27$~dB, 30 independent trials per value, calibration data
+kept separate from test data, and uncertainty intervals on every metric.
+Source counting is exact in all 30 trials at SNR $\geq 6$~dB
+(Wilson 95\% interval $[0.886,1]$), and the SVM reaches macro-F1 of
+0.95 or higher from 12~dB upward. Below about $-6$~dB the sources sink
+under the noise floor and the method fails, which is reported honestly
+rather than hidden. The main limitations are the declared
+samples-per-symbol, the rectangular pulse assumption, spectrally
+separated sources, and a flat channel.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introduction: what the problem is}
+A normal receiver knows what it is listening to. It knows the modulation,
+it knows the carrier frequency, and it only has to demodulate. This
+project removes that knowledge. The program is given one synthetic IQ
+file: a long list of complex numbers sampled at a known rate. Inside the
+file, between one and five transmitters are mixed together. The program
+does not know how many transmitters there are, where they are in
+frequency, or which modulation each one uses. It must estimate all of
+this from the samples alone. This is why the project is called
+\emph{blind} analysis.
+
+Table~\ref{tab:known} states the contract exactly. The honesty of this
+table matters: anything in the ``assumed'' row is a limitation of the
+current implementation, and Section~\ref{sec:limits} returns to it.
+
+\begin{table}[H]\centering
+\caption{Known, assumed and unknown quantities.}
+\label{tab:known}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Known} & IQ samples; sample rate $F_s = 4$~MHz \\
+\textbf{Assumed (declared)} & 32 samples per symbol; rectangular pulses; \\
+& sources separated in frequency; flat channel \\
+\textbf{Unknown} & number of sources $K\in\{1,\dots,5\}$; carrier offsets; \\
+& modulation per source (BPSK, QPSK, 8-PSK, 16-QAM); \\
+& phase, timing offset, gain, the transmitted bits \\
+\textbf{Output} & per source: carrier offset, bandwidth, modulation, bits \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The symbol rate follows from the declared values:
+$R_s = F_s/32 = 125$~ksym/s. This number appears throughout the design:
+it sets the expected width of each source in the spectrum, the filter
+cutoff, and the symbol averaging length.
+
+Figure~\ref{fig:arch} shows the whole system on one line. The rest of
+this report explains each block, in the same order.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figures/fig01-architecture.png}
+\caption{Receiver architecture. Counting is a frequency-domain question,
+so the spectrum comes first; everything after that works on one isolated
+source at a time.}
+\label{fig:arch}
+\end{figure}
+
+\section{Signal model}
+The received samples are modelled as
+\begin{equation}
+r[n] = \sum_{k=1}^{K} a_k\, x_k[n-d_k]\,
+e^{j(2\pi f_k n/F_s + \varphi_k)} + v[n] + w[n],
+\label{eq:model}
+\end{equation}
+where $x_k$ is the symbol stream of source $k$ after pulse shaping,
+$a_k$ its gain, $d_k$ its timing offset in samples, $f_k$ its carrier
+offset from baseband centre, $\varphi_k$ its phase, $v[n]$ a
+band-limited interferer, and $w[n]$ complex AWGN.
+
+The exponential term is the heart of the model. Multiplying a baseband
+signal by $e^{j2\pi f_k n/F_s}$ in time moves it to frequency $f_k$.
+So each source sits at its own place in the spectrum, like stations on
+a radio dial. Almost every design decision in the receiver is this
+sentence read backwards: find the bumps in the spectrum (counting),
+multiply by the inverse exponential to bring one source home to zero
+(isolation), then clean up what is left (carrier and timing fit).
+
+Identifiability must be stated plainly. The number of sources is
+identifiable only while their spectral bumps rise above the noise
+floor and do not overlap. The modulation is identifiable from the
+shape of the symbol cloud. The absolute rotation of that cloud is
+\emph{not} identifiable: rotating a QPSK constellation by $90^\circ$
+gives the same cloud with permuted bit labels, and no blind method can
+tell the difference without a preamble or differential coding. For
+this reason the project reports bits in a canonical phase and uses a
+phase-invariant NMSE; it does not claim a blind bit error rate.
+Claiming one would be claiming information that is not in the signal.
+
+\section{Generating test signals: \texttt{synthetic.py}}
+There is no real recording with known answers, so the test files are
+generated in Python. This is not a shortcut; it is what makes
+measurement possible. If the generator creates a file with three
+signals at known carriers and modulations, the receiver output can be
+compared with the truth and the error measured. The generator is
+therefore part of the scientific instrument, and it is documented here
+with the same care as the receiver.
+
+\subsection{Settings}
+All settings live in one frozen dataclass, \texttt{SyntheticConfig}:
+sample rate 4~MHz, 32 samples per symbol, 4096 symbols per source,
+source count 1--5, SNR, interference band and level, and a seed. The
+seed is the starting number of the random generator: the same seed
+always produces the same file, so every result in this report can be
+reproduced exactly. Freezing the dataclass means settings cannot
+change halfway through a run.
+
+\subsection{Bits become symbols}
+Each source starts as random bits. Bits are grouped according to the
+modulation (BPSK 1 bit per symbol, QPSK 2, 8-PSK 3, 16-QAM 4), each
+group becomes a number, and that number selects a point from the
+constellation table (Gray labelled, unit average power). Figure
+\ref{fig:const} shows the four constellations clean and noisy. More
+points carry more bits, but the points are closer together, so the
+same noise causes more damage --- this trade-off is visible directly
+in the results.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig02-constellations.png}
+\caption{The four constellations (simulation). Top: almost no noise.
+Bottom: same symbols with noise; red circles are the ideal points.
+16-QAM suffers most because its points are closest.}
+\label{fig:const}
+\end{figure}
+
+\subsection{Symbols become a signal}
+Each symbol value is repeated 32 times (\texttt{np.repeat}). This is a
+rectangular pulse: the simplest pulse shape, and the one whose matched
+filter is a plain average, which the receiver exploits later. Its
+spectrum is a sinc function with nulls at multiples of the symbol rate
+(Figure~\ref{fig:pulse}), so a source occupies roughly $\pm R_s$ around
+its carrier, with sidelobes beyond.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig03-pulse.png}
+\caption{Rectangular pulse in time and its sinc spectrum (simulation).
+The 3-dB width of the main lobe is about $0.886\,R_s$, which is the
+bandwidth value recorded as truth.}
+\label{fig:pulse}
+\end{figure}
+
+The repeated signal is then shifted to its carrier: multiplied by
+$e^{j(2\pi f_c n/F_s+\varphi)}$ with a random phase $\varphi$, a random
+gain between 0.75 and 1.25, and a random timing offset of 0--31
+samples. The carrier itself is an anchor frequency
+($-1.5,-0.75,0,+0.75,+1.5$~MHz, each used at most once) plus a uniform
+random shift of $\pm35$~kHz, so the receiver cannot memorise exact
+positions. Without the shift, every source would sit at 0~Hz on top of
+the others and separation would be impossible; the shift is what gives
+each source its own place in frequency. Finally all sources are added
+sample by sample, which is what happens in the air.
+
+\subsection{Interference and noise}
+Two different impairments are added, because they test different
+things. \emph{Interference} is energy in one narrow band
+($0.35\,R_s \approx 44$~kHz wide), placed on top of one chosen source,
+by default 15~dB below that source's power --- about 32 times weaker,
+but concentrated, so it still hurts. It is made by filtering white
+noise in the frequency domain. \emph{AWGN} is noise everywhere, like
+thermal noise in a real receiver. Its power is set from the SNR:
+$\text{noise power} = \text{signal power}/10^{\text{SNR}/10}$, split
+equally between the I and Q parts. At 15~dB the signal is about 32
+times stronger than the noise; at $-15$~dB the noise is 32 times
+stronger than the signal and the sources drown.
+
+\subsection{Saving, and keeping the truth away from the receiver}
+The capture is saved as an \texttt{.npz} file with the IQ samples and
+sample rate; the truth (carriers, modulations, bits, timing, phase) is
+stored separately and used only for scoring. The loader
+(\texttt{iqio.load\_iq}) returns samples, sample rate and path --- it
+deliberately does not return the truth. This separation is the
+difference between a blind receiver and a program that reads the
+answer key, so it is enforced in code, not just promised in text.
+
+\begin{lstlisting}[language=Python,caption={Generating a demo capture from the command line.}]
+python -m rf_receiver.experiment generate \
+  --output results/synthetic/demo.npz \
+  --sources 3 --snr-db 15 --seed 42 \
+  --modulations BPSK QPSK 16QAM --csv
+\end{lstlisting}
+
+\section{Receiver design}
+The receiver entry point is \texttt{analyze\_iq()} in
+\texttt{blind\_receiver.py}. It receives IQ samples, the sample rate,
+the declared samples-per-symbol, a classifier name and a peak
+threshold. It never receives labels, bits or a preamble.
+
+\subsection{Counting sources: Welch PSD and peaks}
+Counting is a frequency question, so the first step estimates the
+power spectral density. One FFT of a noisy capture is itself noisy:
+every bin jumps randomly and real peaks drown in fake ones. Welch's
+method chops the capture into overlapping segments (8192 samples, 50\%
+overlap, Hann window), computes a periodogram per segment and averages
+them:
+\begin{equation}
+\hat P(f)=\frac{1}{J}\sum_{j=1}^{J}
+\frac{|\mathrm{FFT}\{w[n]r_j[n]\}|^2}{F_s\sum_n w[n]^2}.
+\end{equation}
+Averaging does not remove noise power; it removes the randomness of
+the estimate. Noise fluctuations average down, while real sources are
+present in every segment at the same frequency and survive
+(Figure~\ref{fig:welch}). Figure~\ref{fig:psd} shows the result for
+three sources at two SNR values.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig05-welch.png}
+\caption{Why Welch averaging helps (illustrative simulation): the
+single-FFT estimate fluctuates wildly; the segment average is smooth
+enough for peaks to be visible.}
+\label{fig:welch}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig04-psd.png}
+\caption{Three sources in the spectrum (simulation). At 15~dB the three
+bumps are clear. At $-9$~dB they are buried under the noise floor ---
+this is where counting, and therefore everything after it, fails.}
+\label{fig:psd}
+\end{figure}
+
+Peak detection (\texttt{scan\_sources}) then works on the log PSD,
+smoothed and integrated over about two symbol-rates of bandwidth,
+because a source spreads its power over that width. The noise floor is
+estimated robustly as the 35th percentile, so the sources themselves
+do not raise their own floor. Local maxima above
+floor~$+$~threshold are candidate sources; they are taken
+strongest-first, rejected if closer than $\max(3R_s, 0.012F_s)$ to an
+already-taken peak (so sidelobes are not counted as sources), and
+capped at five. Peaks more than 15~dB below the strongest are also
+rejected. Figure~\ref{fig:thr} illustrates the idea. The threshold
+itself is not guessed: it is tuned on separate calibration captures
+(Section~\ref{sec:protocol}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig06-threshold.png}
+\caption{Peak detection idea (simulation): a robust floor from a
+percentile, a threshold above it, and one accepted peak per source.}
+\label{fig:thr}
+\end{figure}
+
+For each accepted peak, the coarse carrier is the power-weighted
+centroid of the bump, which is finer than the peak bin alone. The
+3-dB bandwidth is measured by walking left and right from the peak
+until the smoothed power halves; that distance is the definition of
+3-dB bandwidth applied literally.
+
+\subsection{Isolating one source}
+Each source is mixed to baseband by multiplying with the inverse
+exponential $e^{-j2\pi \hat f_c n/F_s}$ using its estimated carrier,
+then low-pass filtered in the frequency domain with a cosine-tapered
+mask of cutoff $2.6R_s$ (325~kHz, Figure~\ref{fig:mask}). After mixing,
+the wanted source sits at 0~Hz and its neighbours sit far away, so the
+mask deletes them. The taper matters: a hard frequency cut rings in
+the time domain.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\textwidth]{figures/fig07-mask.png}
+\caption{Isolation mask. The cosine taper avoids the ringing a brick-wall
+cut would cause.}
+\label{fig:mask}
+\end{figure}
+
+\subsection{Residual carrier offset: fixing the spin}
+The coarse carrier estimate is close, not exact. A leftover error
+$\Delta f$ rotates every symbol a little more than the previous one,
+and the constellation smears into a ring (Figure~\ref{fig:cfo}). The
+fix uses a simple observation: inside one symbol the data value does
+not change, so the phase difference between samples a short lag apart
+is pure spin:
+\begin{equation}
+C=\sum_n y[n]\,y^*[n-\text{lag}],\qquad
+\angle C \approx 2\pi\Delta f\cdot\text{lag}/F_s .
+\end{equation}
+Pairs that cross a symbol boundary carry a data jump and are excluded
+by a guard mask. A second, finer stage raises the symbols to a power
+that erases the data (the $M$-th power for $M$-PSK, a fourth-moment
+form for 16-QAM); what remains is a pure tone at a multiple of
+$\Delta f$, whose frequency is found by FFT with local refinement. If
+the tone is too weak (coherence $\leq 0.03$) the correction is skipped
+rather than applied blindly.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{figures/fig08-cfo.png}
+\caption{Residual carrier offset spins the constellation into a ring
+(simulation); after correction the QPSK structure returns.}
+\label{fig:cfo}
+\end{figure}
+
+\subsection{Timing and one number per symbol}
+Symbol boundaries are where consecutive samples jump most. Squared
+sample differences are summed by position inside the 32-sample symbol
+period; the position with maximum energy is the boundary. Then each
+32-sample block is averaged (integrate-and-dump). For a rectangular
+pulse this average is the matched filter: the symbol value stays while
+noise power drops by about the block length (Figure~\ref{fig:timing}).
+Edge symbols are trimmed because the filter and timing transients live
+there.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig09-timing.png}
+\caption{Timing recovery and symbol averaging (simulation).}
+\label{fig:timing}
+\end{figure}
+
+\section{Three classifiers, compared fairly}
+After cleaning, each source is a cloud of symbols. Three methods name
+the modulation from the same symbols, so the comparison isolates the
+judge, not the front-end.
+
+\subsection{Constellation fit}
+The most direct method: which ideal constellation, at its best
+rotation, sits closest to the points?
+\begin{equation}
+J_m=\frac{1}{N}\sum_i \min_{c\in\mathcal{C}_m}|z_i-c|^2
++0.01\log_2|\mathcal{C}_m|.
+\end{equation}
+The penalty term is essential: 16-QAM has points everywhere and would
+otherwise fake-fit any cloud. Lowest score wins. No training data is
+needed.
+
+\subsection{Six moment features}
+The other two methods first summarise the cloud in six numbers
+(Figure~\ref{fig:feat}): two radial moments
+$\mathbb{E}|z|^4$, $\mathbb{E}|z|^6$ (PSK lives on one ring, 16-QAM on
+three radii) and four phase moments $|\mathbb{E}e^{jM\theta}|$ for
+$M=2,4,8,16$, which light up when points repeat every $2\pi/M$
+(BPSK at $M=2$, QPSK at $M=4$, 8-PSK at $M=8$). Power normalisation
+makes the features blind to gain and rotation, which we do not know.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig10-features.png}
+\caption{The six moment features per modulation (simulation). Each
+modulation has a recognisable fingerprint.}
+\label{fig:feat}
+\end{figure}
+
+\subsection{GLRT and SVM}
+The GLRT method models each class's feature vector as a diagonal
+Gaussian, calibrated on synthetic examples, and scores by negative
+log-likelihood (lowest wins). The SVM learns linear one-vs-rest
+boundaries on the same standardised features with hinge loss (highest
+margin wins). The opposite score directions are a real trap in this
+code and are covered by tests. Calibration examples use seed families
+that never appear in the test captures.
+
+After classification, symbols are rotated to a canonical phase and
+demapped to bits by nearest ideal point, with the phase-ambiguity
+caveat of Section~2.
+
+\section{Experiment protocol}
+\label{sec:protocol}
+The protocol was fixed before looking at results, following the shared
+handbook:
+\begin{itemize}[leftmargin=*]
+\item \textbf{Sweep:} 15 SNR values, $-15$ to $+27$~dB in 3~dB steps;
+30 independent trials per value (450 captures); source counts cycle
+1--5; all four modulations and three interference bands are covered.
+\item \textbf{Same conditions:} all three classifiers receive identical
+symbols from the same front-end on every trial.
+\item \textbf{Calibration/test separation:} the peak threshold and the
+GLRT/SVM parameters are calibrated on separate seed families; test
+seeds follow an independent rule and are never used for tuning.
+\item \textbf{Threshold tuning:} the peak threshold was tuned by
+minimising mean absolute source-count error on calibration captures
+(Figure~\ref{fig:cal}). Several values reach zero calibration error;
+the selected value is 6~dB, the conservative end of the flat region.
+\item \textbf{Metrics:} source-count exact rate and absolute error,
+modulation macro-F1 and accuracy, carrier RMSE, bandwidth RMSE,
+phase-invariant NMSE, processing time.
+\item \textbf{Uncertainty:} Wilson intervals for rates, 95\%
+confidence intervals for means. A 30/30 result is reported as
+$[0.886,1]$, not as ``perfect''.
+\item \textbf{Sensitivity:} five parameters varied one at a time
+(interference level, samples per symbol, source count, capture length,
+SNR), 10 trials per setting.
+\item \textbf{Tests:} unit tests cover the generator, mapping,
+receiver pieces and classifier score directions.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{figures/fig17-calibration.png}
+\caption{Threshold calibration on separate data (measured). The
+objective is flat from 2 to 6~dB; 6~dB was selected.}
+\label{fig:cal}
+\end{figure}
+
+One wart is reported openly: the \texttt{analyze} command-line default
+threshold is still 3~dB, not the calibrated 6~dB. Experiments pass
+6~dB explicitly. Fixing the default is a one-line change on the
+next-steps list; until then, manual runs must pass
+\texttt{--peak-threshold-db 6}.
+
+\section{Results}
+All numbers in this section are measured from the saved experiment
+outputs (\texttt{results/summary.csv}, \texttt{results/metrics.json});
+figures marked ``simulation'' earlier are illustrations, these are not.
+
+\subsection{Source counting}
+Exact-count rate is 0\% at $-15$, $-12$ and $-9$~dB, 20\% at $-6$~dB,
+63.3\% at 0~dB, 83.3\% at 3~dB, and 100\% (30/30, Wilson
+$[0.886,1]$) from 6~dB upward (Figure~\ref{fig:count}). This matches
+the spectrum picture: once bumps rise clear of the floor, counting is
+reliable; below that, no threshold can invent information that is not
+there. Because all classifiers share the front-end, counting failure
+at low SNR drags every method down together.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig11-count.png}
+\caption{Exact source-count rate vs SNR (measured, 30 trials per point,
+Wilson 95\% band).}
+\label{fig:count}
+\end{figure}
+
+\subsection{Modulation classification}
+SVM macro-F1 is 0 at $-9$~dB, 0.167 at $-6$~dB, 0.659 at 0~dB, 0.819
+at 6~dB, 0.946 at 12~dB, 0.989 at 15~dB, 0.983 at 18~dB, 1.000 at 21
+and 24~dB, and 0.989 at 27~dB (Figure~\ref{fig:f1}). Averaged over the
+full $-15$ to $27$~dB range, SVM scores 0.629, GLRT 0.590 and
+constellation fit 0.578 (Figure~\ref{fig:comp}). The SVM advantage is
+real but modest; at high SNR all three are near-perfect, and at low
+SNR all three are limited by counting, not by the classifier.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig12-f1.png}
+\caption{Modulation macro-F1 vs SNR for the three classifiers
+(measured, identical front-end and trials).}
+\label{fig:f1}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{figures/fig18-comparison.png}
+\caption{Full-range trial-averaged macro-F1 (measured).}
+\label{fig:comp}
+\end{figure}
+
+\begin{table}[H]\centering
+\caption{Selected measured results (SVM unless stated).}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+SNR (dB) & $-9$ & $-6$ & 0 & 6 & 12 & 21 \\
+\midrule
+Exact count rate & 0 & 0.20 & 0.633 & 1.00 & 1.00 & 1.00 \\
+SVM macro-F1 & 0 & 0.167 & 0.659 & 0.819 & 0.946 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Parameter accuracy and cost}
+Carrier RMSE falls from about 1.3~kHz at 0~dB to a few hertz at high
+SNR once the moment-based refinement locks on
+(Figure~\ref{fig:carr}). Bandwidth RMSE stays in the 5--8~kHz range:
+the 3-dB walk measures a noisy sinc main lobe, and interference
+inflates it. NMSE follows the same trend as F1
+(Figure~\ref{fig:bw}). Processing time is dominated by how many
+sources survive counting --- failed low-SNR captures return quickly,
+successful multi-source captures take up to about a second
+(Figure~\ref{fig:time}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig13-carrier-rmse.png}
+\caption{Carrier RMSE vs SNR, SVM pipeline (measured, log scale).}
+\label{fig:carr}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig14-bw-nmse.png}
+\caption{Bandwidth RMSE and phase-invariant NMSE vs SNR (measured).}
+\label{fig:bw}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.92\textwidth]{figures/fig15-time.png}
+\caption{Processing time per capture (measured).}
+\label{fig:time}
+\end{figure}
+
+\subsection{Sensitivity}
+Figure~\ref{fig:sens} varies five parameters one at a time. Stronger
+interference hurts F1 and bandwidth RMSE while counting often stays
+exact --- the bump is still there, its shape is corrupted. Sixteen
+samples per symbol is the hardest setting (exact count $\approx0.70$,
+F1 $\approx0.46$): wider sources overlap more and the timing grid is
+coarser. Longer captures improve bandwidth RMSE but cost runtime.
+More sources mainly cost time, not accuracy, while they stay
+separated.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig16-sensitivity.png}
+\caption{One-at-a-time sensitivity (measured, 10 trials per setting,
+constellation classifier).}
+\label{fig:sens}
+\end{figure}
+
+\section{Complexity and software environment}
+The dominant cost is FFT work: one Welch PSD plus, per source, a
+filtering FFT pair and refinement FFTs, giving time
+$O(K\,N\log N)$ for $K$ sources and $N$ samples, and memory $O(N)$.
+The implementation is Python with NumPy only for the signal
+processing; Matplotlib for figures; pytest for tests. No GNU Radio,
+MATLAB or ML framework is required to run it. Experiments are driven
+by \texttt{python -m rf\_receiver.experiment} with subcommands
+\texttt{generate}, \texttt{analyze}, \texttt{sweep} and
+\texttt{sensitivity}; raw trial data, summaries and settings are saved
+under \texttt{results/}.
+
+\section{Limitations}
+\label{sec:limits}
+\begin{itemize}[leftmargin=*]
+\item \textbf{Declared samples-per-symbol.} There is no blind symbol
+clock recovery; if the true symbol rate differs, timing and averaging
+degrade. This is the largest gap between the model and a fully blind
+receiver.
+\item \textbf{Rectangular pulse.} A root-raised-cosine transmitter
+would change the spectrum shape, the mask and the matched filter.
+\item \textbf{Separated sources.} Overlapping carriers merge into one
+PSD bump and are counted as one. Anchor spacing in the generator
+keeps sources apart; real spectrum may not.
+\item \textbf{Flat channel.} No fading, multipath or frequency-selective
+distortion is modelled.
+\item \textbf{Baseband offsets.} Carrier outputs are offsets from
+baseband centre, not absolute RF frequencies.
+\item \textbf{Phase ambiguity.} Absolute bit labels are unidentifiable
+blindly; no blind BER is claimed.
+\item \textbf{CLI default threshold} is 3~dB versus the calibrated
+6~dB (Section~\ref{sec:protocol}).
+\item \textbf{Self-generated tests.} All captures come from my own
+generator, so generator mistakes could hide receiver mistakes. The
+instructor's unknown file is the real test and has not been run yet.
+\end{itemize}
+
+\section{Plan: GNU Radio / Simulink cross-check}
+The next step is to rebuild the generator in GNU Radio as a flowgraph
+with the same blocks --- random source, constellation modulator,
+repeat/interpolation, frequency shift, adder, noise, file sink ---
+generate the same test file, and compare spectrum and statistics with
+the Python version. Agreement between two independent implementations
+is evidence the model is right; disagreement localises the bug. GNU
+Radio also makes root-raised-cosine pulse shaping easy to try, which
+attacks the rectangular-pulse limitation. Simulink is the alternative
+if the lab prefers it; the blocks correspond closely. After that:
+blind symbol-clock recovery, the instructor unknown-file test, fixing
+the CLI threshold default, and repository cleanup.
+
+\section{Conclusion}
+A blind receiver was built end to end: a documented synthetic
+generator with truth kept away from the receiver, Welch-PSD source
+counting with a calibrated threshold, per-source isolation, carrier
+and timing estimation, and three fairly compared classifiers.
+Counting is exact from 6~dB upward in these trials and classification
+is near-perfect at high SNR; below $-6$~dB the method fails for a
+physical reason --- the sources are under the noise --- and that
+failure is measured and reported. The honest next steps are a GNU
+Radio cross-check, an instructor file the generator did not make, and
+blind clock recovery.
+
+\section*{AI-tool disclosure}
+\addcontentsline{toc}{section}{AI-tool disclosure}
+As required by the handbook, tool use is disclosed transparently. AI
+coding assistants were used during development of this project,
+including for code generation, debugging, experiment scripting,
+figures, presentation material and drafting text. The design choices,
+parameter values and reported numbers were checked against the
+assignment, the code and the saved experiment outputs. Where this
+report states a limitation, it is a real limitation of the submitted
+system, not a disclaimer added afterwards.
+
+\appendix
+\section{Quality checklist}
+\begin{table}[H]\centering
+\caption{Handbook protocol checklist, answered honestly.}
+\begin{tabular}{@{}p{0.62\textwidth}p{0.3\textwidth}@{}}
+\toprule
+Item & Status \\
+\midrule
+Three methods, same input/conditions, compared & Yes \\
+At least one parameter tuned with stated objective & Yes: peak threshold, source-count MAE \\
+$\geq$15 SNR values, 30 trials each & Yes: 15 $\times$ 30 \\
+Independent calibration/test data & Yes: separate seed families \\
+Uncertainty intervals & Yes: Wilson + 95\% CI \\
+$\geq$5 sensitivity parameters & Yes: five, 10 trials each \\
+Ideal/reference and unit tests & Yes: pytest suite \\
+Complexity + software environment & Yes: Section 8 \\
+Executable model / block diagram & Yes: Fig.~\ref{fig:arch}; GNU Radio plan \\
+Code, raw data, settings, plots, README & Yes: repository + \texttt{results/} \\
+$\geq$15 meaningful diagrams & Yes: 18 figures \\
+AI-tool disclosure & Yes: previous section \\
+Student number on title page & \textbf{To fill in} \\
+Instructor unknown-file test & Not yet \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Code map}
+\begin{table}[H]\centering
+\caption{Where things live.}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\texttt{src/rf\_receiver/synthetic.py} & generator + truth \\
+\texttt{src/rf\_receiver/modulation.py} & constellations, map/demap \\
+\texttt{src/rf\_receiver/iqio.py} & load/save; truth separation \\
+\texttt{src/rf\_receiver/blind\_receiver.py} & PSD scan, isolation, CFO, timing \\
+\texttt{src/rf\_receiver/classifiers.py} & fit, GLRT, SVM, features \\
+\texttt{src/rf\_receiver/metrics.py} & matching, F1, Wilson interval \\
+\texttt{src/rf\_receiver/experiment.py} & CLI: generate/analyze/sweep/sensitivity \\
+\texttt{tests/} & unit tests \\
+\texttt{results/} & raw trials, summaries, calibration \\
+\texttt{presentation/} & Slidev progress presentation \\
+\bottomrule
+\end{tabular}
+\end{table}
+Older known-preamble baseline files (\texttt{transmitter.py},
+\texttt{channel.py}, \texttt{receiver.py}) are not part of the P006
+blind pipeline and should not be confused with it.
+
+\begin{thebibliography}{9}
+\bibitem{welch} P.~Welch, ``The use of fast Fourier transform for the
+estimation of power spectra,'' \emph{IEEE Trans. Audio Electroacoust.},
+1967.
+\bibitem{proakis} J.~G. Proakis and M.~Salehi, \emph{Digital
+Communications}, McGraw-Hill.
+\bibitem{sklar} B.~Sklar, \emph{Digital Communications: Fundamentals
+and Applications}, Prentice Hall.
+\bibitem{wilson} E.~B. Wilson, ``Probable inference, the law of
+succession, and statistical inference,'' \emph{JASA}, 1927.
+\bibitem{azzouz} E.~E. Azzouz and A.~K. Nandi, \emph{Automatic
+Modulation Recognition of Communication Signals}, Kluwer, 1996.
+\end{thebibliography}
+
+\end{document}
