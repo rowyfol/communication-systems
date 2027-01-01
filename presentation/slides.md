@@ -154,6 +154,8 @@ class SyntheticConfig:
 
 All settings are in one place. `frozen=True` means they cannot change during a run.
 
+<small>`seed` = starting number for the random generator. Same seed → same random choices → same file. Change the seed, get a new file.</small>
+
 <!--
 All settings are in one dataclass. Sample rate 4 megahertz, 32 samples per symbol, 4096 symbols per signal. Source count is between 1 and 5, the code checks this. SNR and seed are also settings, because in experiments I change them many times.
 -->
@@ -214,6 +216,8 @@ return points[labels]                        # pick the points
 
 Example: QPSK, bits `1 0` → label 2 → third constellation point.
 
+<small>`rng.integers(0, 2, ...)` = random integers, only 0 or 1. That is our random bit stream.</small>
+
 <!--
 First I ask how many bits one symbol carries. Then I generate random bits. In map_bits, bits are grouped, each group becomes a number, and that number selects a point from the constellation table. For QPSK the bits 1 and 0 make the number 2, so we take point number 2.
 -->
@@ -236,7 +240,7 @@ Step two. Symbols become a time signal.
 pulse = np.repeat(symbols, samples_per_symbol)
 ```
 
-- Each symbol value is held for 32 samples
+- Each symbol value is held for 32 samples: `[a, b]` → `[a, a, a, ..., b, b, b, ...]`
 - This is a rectangular pulse
 - Simple, and the receiver can average the 32 samples later
 
@@ -250,9 +254,7 @@ The symbol rate is lower than the sample rate. One symbol lasts 32 samples. In m
 
 # Shift to the carrier frequency
 
-Theory: multiply by a complex exponential to move the signal in frequency.
-
-$$ x[n]\; e^{j(2\pi f_c n / F_s + \varphi)} $$
+Multiply by a complex exponential → signal moves in frequency: $x[n]\,e^{j(2\pi f_c n/F_s+\varphi)}$
 
 ```python {|1-3|4-6}
 timing_offset = int(rng.integers(0, samples_per_symbol))
@@ -260,11 +262,14 @@ phase_rad = float(rng.uniform(-np.pi, np.pi))
 carrier_hz = float(anchor_hz + rng.uniform(-35_000.0, 35_000.0))
 gain = float(rng.uniform(0.75, 1.25))
 source[timing_offset:stop] = gain * pulse * np.exp(
-    1j * (2.0 * np.pi * carrier_hz * sample_index[...] / Fs + phase_rad))
+    1j * (2.0 * np.pi * carrier_hz
+          * sample_index[...] / Fs + phase_rad))
 ```
 
+<small>`anchor_hz` = fixed starting frequency. `rng.uniform(a, b)` = random number between a and b. Carrier = anchor + small random shift.</small>
+
 <!--
-This is the most important line in the file. Multiplying by e to the power j 2 pi f n over Fs moves the signal to frequency f. Before that, I choose random values: timing offset, phase, exact carrier near an anchor frequency, and gain. These random values make the test realistic, because the receiver does not know them.
+This is the most important line in the file. Anchor means a fixed starting point. Uniform means every value in the range is equally likely. So the carrier is near the anchor, but never exactly on it. Multiplying by e to the power j 2 pi f n over Fs moves the signal to frequency f. Before that, I choose random values: timing offset, phase, exact carrier near an anchor frequency, and gain. These random values make the test realistic, because the receiver does not know them.
 -->
 
 ---
@@ -277,7 +282,8 @@ combined += source
 
 - The loop runs once per signal (1 to 5 times)
 - Carriers are chosen from anchors: −1.5, −0.75, 0, +0.75, +1.5 MHz
-- Anchors keep signals separated in frequency
+- Anchors keep signals separated in frequency, like channels on a radio
+- <small>`rng.choice(..., replace=False)` = pick anchors randomly, each anchor at most once.</small>
 - Small random shift (±35 kHz) so the receiver cannot memorize positions
 
 <!--
@@ -327,6 +333,7 @@ combined += awgn
 
 - SNR sets noise power relative to signal power
 - Noise power is split between I and Q, so `/ 2.0`
+- <small>`standard_normal` = random numbers from a bell curve, mean 0. This is the shape of thermal noise.</small>
 - In experiments I sweep SNR from −15 dB to +27 dB
 
 <!--
