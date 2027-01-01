@@ -1,0 +1,30 @@
+\contentsline {section}{\numberline {1}Introduction: what the problem is}{3}{section.1}%
+\contentsline {section}{\numberline {2}Signal model}{4}{section.2}%
+\contentsline {section}{\numberline {3}Generating test signals: \texttt {synthetic.py}}{5}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Settings}{5}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Bits become symbols}{5}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Symbols become a signal}{6}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Interference and noise}{7}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Saving, and keeping the truth away from the receiver}{8}{subsection.3.5}%
+\contentsline {section}{\numberline {4}Receiver design}{8}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Counting sources: Welch PSD and peaks}{8}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Isolating one source}{11}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Residual carrier offset: fixing the spin}{12}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Timing and one number per symbol}{13}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Three classifiers, compared fairly}{14}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Constellation fit}{14}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Six moment features}{14}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}GLRT and SVM}{15}{subsection.5.3}%
+\contentsline {section}{\numberline {6}Experiment protocol}{15}{section.6}%
+\contentsline {section}{\numberline {7}Results}{17}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Source counting}{17}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Modulation classification}{18}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Parameter accuracy and cost}{20}{subsection.7.3}%
+\contentsline {subsection}{\numberline {7.4}Sensitivity}{23}{subsection.7.4}%
+\contentsline {section}{\numberline {8}Complexity and software environment}{24}{section.8}%
+\contentsline {section}{\numberline {9}Limitations}{24}{section.9}%
+\contentsline {section}{\numberline {10}Plan: GNU Radio / Simulink cross-check}{25}{section.10}%
+\contentsline {section}{\numberline {11}Conclusion}{25}{section.11}%
+\contentsline {section}{AI-tool disclosure}{25}{section.11}%
+\contentsline {section}{\numberline {A}Quality checklist}{26}{appendix.A}%
+\contentsline {section}{\numberline {B}Code map}{26}{appendix.B}%

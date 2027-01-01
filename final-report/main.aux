@@ -1,0 +1,87 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\pgfsyspdfmark {pgfid1}{5589332}{50184874}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction: what the problem is}{3}{section.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Known, assumed and unknown quantities.}}{3}{table.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{tab:known}{{1}{3}{Known, assumed and unknown quantities}{table.caption.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Receiver architecture. Counting is a frequency-domain question, so the spectrum comes first; everything after that works on one isolated source at a time.}}{4}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:arch}{{1}{4}{Receiver architecture. Counting is a frequency-domain question, so the spectrum comes first; everything after that works on one isolated source at a time}{figure.caption.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Signal model}{4}{section.2}\protected@file@percent }
+\newlabel{eq:model}{{1}{4}{Signal model}{equation.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Generating test signals: \texttt  {synthetic.py}}{5}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Settings}{5}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Bits become symbols}{5}{subsection.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces The four constellations (simulation). Top: almost no noise. Bottom: same symbols with noise; red circles are the ideal points. 16-QAM suffers most because its points are closest.}}{6}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:const}{{2}{6}{The four constellations (simulation). Top: almost no noise. Bottom: same symbols with noise; red circles are the ideal points. 16-QAM suffers most because its points are closest}{figure.caption.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Symbols become a signal}{6}{subsection.3.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Rectangular pulse in time and its sinc spectrum (simulation). The 3-dB width of the main lobe is about $0.886\,R_s$, which is the bandwidth value recorded as truth.}}{7}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:pulse}{{3}{7}{Rectangular pulse in time and its sinc spectrum (simulation). The 3-dB width of the main lobe is about $0.886\,R_s$, which is the bandwidth value recorded as truth}{figure.caption.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Interference and noise}{7}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Saving, and keeping the truth away from the receiver}{8}{subsection.3.5}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Generating a demo capture from the command line.}}{8}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Receiver design}{8}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Counting sources: Welch PSD and peaks}{8}{subsection.4.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Why Welch averaging helps (illustrative simulation): the single-FFT estimate fluctuates wildly; the segment average is smooth enough for peaks to be visible.}}{9}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:welch}{{4}{9}{Why Welch averaging helps (illustrative simulation): the single-FFT estimate fluctuates wildly; the segment average is smooth enough for peaks to be visible}{figure.caption.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Three sources in the spectrum (simulation). At 15~dB the three bumps are clear. At $-9$~dB they are buried under the noise floor --- this is where counting, and therefore everything after it, fails.}}{10}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:psd}{{5}{10}{Three sources in the spectrum (simulation). At 15~dB the three bumps are clear. At $-9$~dB they are buried under the noise floor --- this is where counting, and therefore everything after it, fails}{figure.caption.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Peak detection idea (simulation): a robust floor from a percentile, a threshold above it, and one accepted peak per source.}}{11}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:thr}{{6}{11}{Peak detection idea (simulation): a robust floor from a percentile, a threshold above it, and one accepted peak per source}{figure.caption.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Isolating one source}{11}{subsection.4.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Isolation mask. The cosine taper avoids the ringing a brick-wall cut would cause.}}{12}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:mask}{{7}{12}{Isolation mask. The cosine taper avoids the ringing a brick-wall cut would cause}{figure.caption.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Residual carrier offset: fixing the spin}{12}{subsection.4.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Residual carrier offset spins the constellation into a ring (simulation); after correction the QPSK structure returns.}}{13}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:cfo}{{8}{13}{Residual carrier offset spins the constellation into a ring (simulation); after correction the QPSK structure returns}{figure.caption.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Timing and one number per symbol}{13}{subsection.4.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Timing recovery and symbol averaging (simulation).}}{14}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:timing}{{9}{14}{Timing recovery and symbol averaging (simulation)}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Three classifiers, compared fairly}{14}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Constellation fit}{14}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Six moment features}{14}{subsection.5.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces The six moment features per modulation (simulation). Each modulation has a recognisable fingerprint.}}{15}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:feat}{{10}{15}{The six moment features per modulation (simulation). Each modulation has a recognisable fingerprint}{figure.caption.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}GLRT and SVM}{15}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {6}Experiment protocol}{15}{section.6}\protected@file@percent }
+\newlabel{sec:protocol}{{6}{15}{Experiment protocol}{section.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Threshold calibration on separate data (measured). The objective is flat from 2 to 6~dB; 6~dB was selected.}}{17}{figure.caption.12}\protected@file@percent }
+\newlabel{fig:cal}{{11}{17}{Threshold calibration on separate data (measured). The objective is flat from 2 to 6~dB; 6~dB was selected}{figure.caption.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Results}{17}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Source counting}{17}{subsection.7.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Exact source-count rate vs SNR (measured, 30 trials per point, Wilson 95\% band).}}{18}{figure.caption.13}\protected@file@percent }
+\newlabel{fig:count}{{12}{18}{Exact source-count rate vs SNR (measured, 30 trials per point, Wilson 95\% band)}{figure.caption.13}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}Modulation classification}{18}{subsection.7.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {13}{\ignorespaces Modulation macro-F1 vs SNR for the three classifiers (measured, identical front-end and trials).}}{19}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:f1}{{13}{19}{Modulation macro-F1 vs SNR for the three classifiers (measured, identical front-end and trials)}{figure.caption.14}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {14}{\ignorespaces Full-range trial-averaged macro-F1 (measured).}}{20}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:comp}{{14}{20}{Full-range trial-averaged macro-F1 (measured)}{figure.caption.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Selected measured results (SVM unless stated).}}{20}{table.caption.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}Parameter accuracy and cost}{20}{subsection.7.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {15}{\ignorespaces Carrier RMSE vs SNR, SVM pipeline (measured, log scale).}}{21}{figure.caption.17}\protected@file@percent }
+\newlabel{fig:carr}{{15}{21}{Carrier RMSE vs SNR, SVM pipeline (measured, log scale)}{figure.caption.17}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {16}{\ignorespaces Bandwidth RMSE and phase-invariant NMSE vs SNR (measured).}}{22}{figure.caption.18}\protected@file@percent }
+\newlabel{fig:bw}{{16}{22}{Bandwidth RMSE and phase-invariant NMSE vs SNR (measured)}{figure.caption.18}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {17}{\ignorespaces Processing time per capture (measured).}}{23}{figure.caption.19}\protected@file@percent }
+\newlabel{fig:time}{{17}{23}{Processing time per capture (measured)}{figure.caption.19}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.4}Sensitivity}{23}{subsection.7.4}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {18}{\ignorespaces One-at-a-time sensitivity (measured, 10 trials per setting, constellation classifier).}}{24}{figure.caption.20}\protected@file@percent }
+\newlabel{fig:sens}{{18}{24}{One-at-a-time sensitivity (measured, 10 trials per setting, constellation classifier)}{figure.caption.20}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Complexity and software environment}{24}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Limitations}{24}{section.9}\protected@file@percent }
+\newlabel{sec:limits}{{9}{24}{Limitations}{section.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {10}Plan: GNU Radio / Simulink cross-check}{25}{section.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusion}{25}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{AI-tool disclosure}{25}{section.11}\protected@file@percent }
+\bibcite{welch}{1}
+\bibcite{proakis}{2}
+\bibcite{sklar}{3}
+\bibcite{wilson}{4}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Quality checklist}{26}{appendix.A}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Handbook protocol checklist, answered honestly.}}{26}{table.caption.21}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {B}Code map}{26}{appendix.B}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Where things live.}}{26}{table.caption.22}\protected@file@percent }
+\bibcite{azzouz}{5}
+\gdef \@abspage@last{28}
