@@ -127,9 +127,15 @@ src/rf_receiver/
 tests/
   test_blind_analysis.py  file input, source-count, classifier, and independent receiver tests
   old/test_receiver.py    regression tests for the retained known-preamble baseline
+matlab_simulink/
+  p006_analyze_iq.m       MATLAB companion for blind IQ analysis
+  p006_blind_receiver_sfun.m  Level-2 MATLAB S-function used by the model
+  build_p006_simulink.m   creates the frame-based Simulink .slx model
+  p006_blind_receiver.slx    generated and smoke-tested Simulink model
+  test_p006_simulink.m       deterministic MATLAB/Simulink smoke test
 ```
 
-The known-preamble modules remain as an educational comparison/regression baseline. They are **not** the P006 file-analysis pipeline.
+The known-preamble modules remain as an educational comparison/regression baseline. They are **not** the P006 file-analysis pipeline. The MATLAB/Simulink companion follows the active blind receiver's main stages but currently implements the constellation-fit classifier only; see [`matlab_simulink/README.md`](matlab_simulink/README.md) for its assumptions and limitations.
 
 ## Known limitations to report honestly
 
@@ -147,5 +153,6 @@ python -m pytest
 
 - [`CODE_GUIDE.html`](CODE_GUIDE.html) — beginner-first walkthrough of the active file-based receiver, commands, assumptions, and source map.
 - [`THEORY_AND_IMPLEMENTATION.md`](THEORY_AND_IMPLEMENTATION.md) — signal model and algorithm derivations.
+- [`matlab_simulink/README.md`](matlab_simulink/README.md) — MATLAB and Simulink companion, build/run steps, and scope differences.
 - [`ASSIGNMENT_CROSSWALK.md`](ASSIGNMENT_CROSSWALK.md) — requirement-by-requirement mapping to implementation/evidence.
 - [`REPORT.md`](REPORT.md), [`REPORT.html`](REPORT.html), and [`REPORT.pdf`](REPORT.pdf) — measured report source and 32-page PDF. Complete the student-number field and run the instructor-selected unknown-file test before submission.
