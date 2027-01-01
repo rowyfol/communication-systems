@@ -1,0 +1,25 @@
+/* Same watercolor backgrounds as the theme, optimized local copies.
+   Theme originals are 2-10 MB vector files and load with delay;
+   these are the identical images at 140-250 KB. Nothing else changes. */
+:root {
+  --bg-image-cover: linear-gradient(to bottom, rgba(255,255,255,.25), rgba(255,255,255,.50)), url("/bg-1.svg");
+  --bg-image-section: linear-gradient(to bottom, rgba(255,255,255,.75), rgba(255,255,255,.75)), url("/bg-2.svg");
+  --bg-image-statement: linear-gradient(to bottom, rgba(255,255,255,.50), rgba(255,255,255,.75)), url("/bg-4.svg");
+  --bg-image-default: linear-gradient(to bottom, rgba(255,255,255,.25), rgba(255,255,255,.90)), url("/bg-5.svg");
+  --bg-image-thanks: linear-gradient(to bottom, rgba(255,255,255,.75), rgba(255,255,255,.25)), url("/bg-8.svg");
+}
+.slidev-layout {
+  background-image: var(--bg-image-default) !important;
+}
+.slidev-layout.cover {
+  background-image: var(--bg-image-cover) !important;
+}
+.slidev-layout.section {
+  background-image: var(--bg-image-section) !important;
+}
+.slidev-layout.statement, .slidev-layout.quote {
+  background-image: var(--bg-image-statement) !important;
+}
+.slidev-layout.thanks, .slidev-layout.refs {
+  background-image: var(--bg-image-thanks) !important;
+}
