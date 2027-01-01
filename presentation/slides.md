@@ -98,6 +98,8 @@ layout: section
 
 # Why generate signals in Python?
 
+## No real recording with known answers — so I make my own test files
+
 <!--
 First, why do I generate the signals myself instead of using a real recording?
 -->
@@ -154,7 +156,7 @@ class SyntheticConfig:
 
 `frozen=True` = settings cannot change during a run.
 
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Reading it line by line: 4 million samples per second · 32 samples make one symbol · 4096 symbols per signal · 2 signals in the file · signal 15 dB stronger than noise · `seed` = starting number for randomness (same seed → same file) · interference placed in band 1 (the middle).</div>
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">Reading it line by line: 4 million samples per second · 32 samples make one symbol · 4096 symbols per signal · 2 signals in the file · signal 15 dB stronger than noise · `seed` = starting number for randomness (same seed → same file) · interference placed in band 1 (the middle).</div>
 
 <!--
 All settings are in one dataclass. Sample rate 4 megahertz, 32 samples per symbol, 4096 symbols per signal. Source count is between 1 and 5, the code checks this. SNR and seed are also settings, because in experiments I change them many times.
@@ -165,6 +167,8 @@ layout: section
 ---
 
 # Step 1 — Bits become symbols
+
+## Group bits, pick a constellation point for each group
 
 <!--
 Step one. How bits become symbols.
@@ -216,7 +220,7 @@ return points[labels]                        # pick the points
 
 Example: QPSK, bits `1 0` → label 2 → third constellation point.
 
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: `width` = bits in one symbol (QPSK: 2) · `rng.integers(0, 2, ...)` = random 0s and 1s · `reshape(-1, width)` = cut the long bit list into small groups · `@` = multiply each group by powers of two, so bits become a number · `points[labels]` = take the constellation point with that number.</div>
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">Line by line: `width` = bits in one symbol (QPSK: 2) · `rng.integers(0, 2, ...)` = random 0s and 1s · `reshape(-1, width)` = cut the long bit list into small groups · `@` = multiply each group by powers of two, so bits become a number · `points[labels]` = take the constellation point with that number.</div>
 
 <!--
 First I ask how many bits one symbol carries. Then I generate random bits. In map_bits, bits are grouped, each group becomes a number, and that number selects a point from the constellation table. For QPSK the bits 1 and 0 make the number 2, so we take point number 2.
@@ -227,6 +231,8 @@ layout: section
 ---
 
 # Step 2 — Symbols become a signal
+
+## Repeat each symbol, shift it to its carrier, add all signals
 
 <!--
 Step two. Symbols become a time signal.
@@ -246,7 +252,7 @@ pulse = np.repeat(symbols, samples_per_symbol)
 
 4096 symbols × 32 = 131,072 samples per signal.
 
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Why repeat at all? The file contains samples, not symbols. Each symbol must fill its 32 sample positions.</div>
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">Why repeat at all? The file contains samples, not symbols. Each symbol must fill its 32 sample positions.</div>
 
 <!--
 The symbol rate is lower than the sample rate. One symbol lasts 32 samples. In my generator I simply repeat the same value 32 times. This is a rectangular pulse. It is the simplest choice. Later, in GNU Radio, I can try a root-raised-cosine filter instead and compare.
@@ -256,7 +262,9 @@ The symbol rate is lower than the sample rate. One symbol lasts 32 samples. In m
 
 # Shift to the carrier frequency
 
-Multiply by a complex exponential → signal moves in frequency: $x[n]\,e^{j(2\pi f_c n/F_s+\varphi)}$
+Why shift? Without it all signals sit at 0 Hz, on top of each other. Shifting gives each its own place in frequency, like radio stations. Receiver shifts it back later.
+
+$x[n]\,e^{j(2\pi f_c n/F_s+\varphi)}$ — multiply by rotating exponential
 
 ```python {|1-3|4-6}
 timing_offset = int(rng.integers(0, samples_per_symbol))
@@ -268,7 +276,7 @@ source[timing_offset:stop] = gain * pulse * np.exp(
           * sample_index[...] / Fs + phase_rad))
 ```
 
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: `timing_offset` = signal starts a few samples late · `phase_rad` = starting angle of the wave · `carrier_hz` = anchor + small random shift (`rng.uniform(a,b)` = random number between a and b) · `gain` = volume, 0.75–1.25 · last line puts the signal into the empty array, multiplied by the rotating exponential — that rotation moves it to the carrier. `1j` is Python's imaginary unit.</div>
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">Line by line: `timing_offset` = starts a few samples late · `phase_rad` = starting angle · `carrier_hz` = anchor + random shift · `gain` = volume 0.75–1.25 · `1j` = imaginary unit.</div>
 
 <!--
 This is the most important line in the file. Anchor means a fixed starting point. Uniform means every value in the range is equally likely. So the carrier is near the anchor, but never exactly on it. Multiplying by e to the power j 2 pi f n over Fs moves the signal to frequency f. Before that, I choose random values: timing offset, phase, exact carrier near an anchor frequency, and gain. These random values make the test realistic, because the receiver does not know them.
@@ -282,11 +290,10 @@ This is the most important line in the file. Anchor means a fixed starting point
 combined += source
 ```
 
-- The loop runs once per signal (1 to 5 times)
-- Carriers are chosen from anchors: −1.5, −0.75, 0, +0.75, +1.5 MHz
-- Anchors keep signals separated in frequency, like channels on a radio
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">`combined += source` = add this signal sample-by-sample into the mix. `rng.choice(..., replace=False)` = pick anchors randomly, each at most once.</div>
-- Small random shift (±35 kHz) so the receiver cannot memorize positions
+- Loop runs once per signal (1 to 5 times)
+- Anchors: −1.5, −0.75, 0, +0.75, +1.5 MHz — separated, like radio channels
+- Small random shift (±35 kHz): receiver cannot memorize positions
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">`combined += source` = add sample-by-sample into the mix. `rng.choice(..., replace=False)` = pick anchors randomly, each at most once.</div>
 
 <!--
 After each signal is made, I add it to the combined signal. This is what happens in the air: signals add together. The anchor frequencies keep the signals separated. But I add a small random shift, so the exact carrier is never exactly on the anchor.
@@ -297,6 +304,8 @@ layout: section
 ---
 
 # Step 3 — Interference and noise
+
+## Two different problems: one narrow interferer + noise everywhere
 
 <!--
 Step three. Making the file difficult, in a controlled way.
@@ -313,10 +322,10 @@ jammer_power = individual_powers[target] * 10.0 ** (ISR_db / 10.0)
 combined += jammer * np.sqrt(jammer_power)
 ```
 
-- Noise only in a small band, placed on top of one signal
-- Default power: 15 dB below that signal
-- It tests if the receiver still works with a nearby interferer
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: make noise, keep only a narrow band (FFT, delete outside the band, inverse FFT) · `10 ** (dB/10)` turns decibels back into a power ratio · `sqrt` because power = amplitude squared.</div>
+- Like another station leaking into your channel: energy in **one small band**, on top of one signal
+- Width ≈ 44 kHz (narrower than the signal), power 15 dB below it (~32× weaker but concentrated)
+- Tests: can the receiver still find and classify that signal?
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">Line by line: keep only a narrow band (FFT → delete outside → inverse FFT) · `10**(dB/10)` = dB back to ratio · `sqrt`: power = amplitude².</div>
 
 <!--
 Interference is different from normal noise. It is concentrated in one frequency band, on top of one of the signals. I make it by filtering white noise in the frequency domain. Its power is set relative to the target signal, by default 15 dB below it.
@@ -334,11 +343,10 @@ awgn = np.sqrt(noise_power / 2.0) * (
 combined += awgn
 ```
 
-- SNR sets noise power relative to signal power
-- Noise power is split between I and Q, so `/ 2.0`
-- In experiments I sweep SNR from −15 dB to +27 dB
+- AWGN = noise **everywhere**, like thermal noise. SNR = signal ÷ noise
+- 15 dB → signal ≈32× stronger · −15 dB → noise wins, signals drown
+- Split I/Q (`/ 2.0`); sweep −15…+27 dB finds breaking point
 
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Line by line: noise power = signal power ÷ SNR ratio · `standard_normal` = bell-curve random numbers, mean 0 · real part = I, imaginary part = Q · `sqrt(noise_power/2)` scales noise to exactly the wanted power.</div>
 
 <!--
 SNR is signal power divided by noise power. From the SNR value I calculate the noise power. The noise is complex, with a real part and an imaginary part, so each part gets half of the power. That is the reason for dividing by two.
@@ -362,7 +370,7 @@ python -m rf_receiver.experiment generate \
   --modulations BPSK QPSK 16QAM --csv
 ```
 
-<div style="font-size:0.58em;line-height:1.35;opacity:0.92">Flags: `--sources` how many signals · `--snr-db` noise level · `--seed` which random file · `--csv` also save i,q as text. `.npz` = NumPy file with arrays inside.</div>
+<div style="font-size:0.5em;line-height:1.35;opacity:0.92">Flags: `--sources` how many signals · `--snr-db` noise level · `--seed` which random file · `--csv` also save i,q as text. `.npz` = NumPy file with arrays inside.</div>
 
 <!--
 At the end I save the IQ samples. I also save the truth, but only for scoring the experiments. The important point: when the receiver loads the file, it gets only the samples and the sample rate. It does not see the truth. With this command I can generate a demo file with three signals.
@@ -374,6 +382,8 @@ layout: section
 
 # Next steps
 
+## GNU Radio check, instructor file, report
+
 <!--
 Last part. What I plan to do next.
 -->
@@ -384,13 +394,11 @@ Last part. What I plan to do next.
 
 Why: check my Python model against a standard tool.
 
-GNU Radio plan:
-- Same blocks as a flowgraph: random source → constellation modulator
-  → repeat/interpolation → frequency shift → adder → noise → file sink
-- Generate the same test file and compare spectrum and statistics
-- Then try root-raised-cosine pulse shaping instead of rectangular
+- Same steps as blocks: random source → modulator → repeat → frequency shift → adder → noise → file
+- Generate the same file, compare spectrum and statistics
+- Then try root-raised-cosine instead of rectangular pulse
 
-Simulink is the alternative if the lab prefers it; blocks are similar.
+Simulink is the alternative; blocks are similar.
 
 <!--
 Next I want to build the same generator in GNU Radio. Each Python step becomes a block. If both tools produce files with the same spectrum and statistics, my model is probably correct. GNU Radio also makes it easy to change the pulse shaping filter. If the lab prefers Simulink, the same blocks exist there.
